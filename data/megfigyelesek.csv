@@ -731,10 +731,10 @@ idopont,tema,kulcs,ertek,szoveg
 2026-12-02 16:24,holnapi_ar,2026-12-03,559.82,"Megérkezett a 2026-12-03 napi áramár: zsinór 559,82 EUR/MWh"
 2026-12-02 16:24,gaz_da,2026-12-02,87.86,"Új CEEGEX másnapi gázár (2026-12-02): 87,86 EUR/MWh"
 2026-12-02 16:24,mutato,aram_30nap|2026-12-02,263.55,"Villamos zsinórár, 30 napos átlag"
-2026-12-02 16:24,mutato,deli_sav|2026-12-02,-0.1576,A legolcsóbb négyórás sáv eltérése a napi átlagtól
 2026-12-02 16:24,mutato,negativ_arany|2026-12-02,0.0,Nulla vagy negatív árú negyedórák aránya
 2026-12-02 16:24,mutato,fwd_jovo_ev|2026-12-02,171.0,Jövő évi zsinór termék ára (legfrissebb jegyzés)
-2026-12-02 16:24,mutato,gorbe_irany|2026-12-02,-0.2705,Második év ára az elsőhöz képest
 2026-12-02 16:24,mutato,gaz_30nap|2026-12-02,82.39,"Gáz másnapi ár, havi átlag"
 2026-12-02 16:24,mutato,nap_arany|2026-12-02,6.18,A napenergia részaránya a fogyasztásból
 2026-12-02 16:24,mutato,aram_gaz_arany|2026-12-02,3.2,Áram és gáz árának aránya
+2026-12-02 19:08,mutato,deli_sav|2026-12-02,-0.1576,A legolcsóbb négyórás sáv eltérése a napi átlagtól
+2026-12-02 19:08,mutato,gorbe_irany|2026-12-02,-0.2705,Második év ára az elsőhöz képest
