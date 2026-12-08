@@ -760,10 +760,10 @@ idopont,tema,kulcs,ertek,szoveg
 2026-12-08 03:43,mutato,aram_30nap|2026-12-08,288.51,"Villamos zsinórár, 30 napos átlag"
 2026-12-08 03:43,mutato,negativ_arany|2026-12-08,0.0,Nulla vagy negatív árú negyedórák aránya
 2026-12-08 03:43,mutato,fwd_jovo_ev|2026-12-08,171.0,Jövő évi zsinór termék ára (legfrissebb jegyzés)
-2026-12-08 15:43,holnapi_ar,2026-12-09,344.45,"Megérkezett a 2026-12-09 napi áramár: zsinór 344,45 EUR/MWh"
-2026-12-08 15:43,gaz_da,2026-12-08,79.48,"Új CEEGEX másnapi gázár (2026-12-08): 79,48 EUR/MWh"
-2026-12-08 15:43,mutato,deli_sav|2026-12-08,-0.2002,A legolcsóbb négyórás sáv eltérése a napi átlagtól
-2026-12-08 15:43,mutato,gorbe_irany|2026-12-08,-0.2705,Második év ára az elsőhöz képest
-2026-12-08 15:43,mutato,gaz_30nap|2026-12-08,82.28,"Gáz másnapi ár, havi átlag"
-2026-12-08 15:43,mutato,nap_arany|2026-12-08,3.15,A napenergia részaránya a fogyasztásból
-2026-12-08 15:43,mutato,aram_gaz_arany|2026-12-08,3.51,Áram és gáz árának aránya
+2026-12-08 15:44,holnapi_ar,2026-12-09,344.45,"Megérkezett a 2026-12-09 napi áramár: zsinór 344,45 EUR/MWh"
+2026-12-08 15:44,gaz_da,2026-12-08,79.48,"Új CEEGEX másnapi gázár (2026-12-08): 79,48 EUR/MWh"
+2026-12-08 15:44,mutato,deli_sav|2026-12-08,-0.2002,A legolcsóbb négyórás sáv eltérése a napi átlagtól
+2026-12-08 15:44,mutato,gorbe_irany|2026-12-08,-0.2705,Második év ára az elsőhöz képest
+2026-12-08 15:44,mutato,gaz_30nap|2026-12-08,82.28,"Gáz másnapi ár, havi átlag"
+2026-12-08 15:44,mutato,nap_arany|2026-12-08,3.15,A napenergia részaránya a fogyasztásból
+2026-12-08 15:44,mutato,aram_gaz_arany|2026-12-08,3.51,Áram és gáz árának aránya
