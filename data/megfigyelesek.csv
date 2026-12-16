@@ -817,13 +817,13 @@ idopont,tema,kulcs,ertek,szoveg
 2026-12-13 18:17,mutato,aram_gaz_arany|2026-12-13,3.51,Áram és gáz árának aránya
 2026-12-13 19:42,mutato,deli_sav|2026-12-13,-0.2194,A legolcsóbb négyórás sáv eltérése a napi átlagtól
 2026-12-13 19:42,mutato,gorbe_irany|2026-12-13,-0.2705,Második év ára az elsőhöz képest
-2026-12-16 20:00,holnapi_ar,2026-12-17,277.63,"Megérkezett a 2026-12-17 napi áramár: zsinór 277,63 EUR/MWh"
-2026-12-16 20:00,gaz_da,2026-12-16,69.53,"Új CEEGEX másnapi gázár (2026-12-16): 69,53 EUR/MWh"
-2026-12-16 20:00,mutato,aram_30nap|2026-12-16,296.73,"Villamos zsinórár, 30 napos átlag"
-2026-12-16 20:00,mutato,deli_sav|2026-12-16,-0.2327,A legolcsóbb négyórás sáv eltérése a napi átlagtól
-2026-12-16 20:00,mutato,negativ_arany|2026-12-16,0.0,Nulla vagy negatív árú negyedórák aránya
-2026-12-16 20:00,mutato,fwd_jovo_ev|2026-12-16,171.0,Jövő évi zsinór termék ára (legfrissebb jegyzés)
-2026-12-16 20:00,mutato,gorbe_irany|2026-12-16,-0.2705,Második év ára az elsőhöz képest
-2026-12-16 20:00,mutato,gaz_30nap|2026-12-16,80.66,"Gáz másnapi ár, havi átlag"
-2026-12-16 20:00,mutato,nap_arany|2026-12-16,3.25,A napenergia részaránya a fogyasztásból
-2026-12-16 20:00,mutato,aram_gaz_arany|2026-12-16,3.68,Áram és gáz árának aránya
+2026-12-16 20:01,holnapi_ar,2026-12-17,277.63,"Megérkezett a 2026-12-17 napi áramár: zsinór 277,63 EUR/MWh"
+2026-12-16 20:01,gaz_da,2026-12-16,69.53,"Új CEEGEX másnapi gázár (2026-12-16): 69,53 EUR/MWh"
+2026-12-16 20:01,mutato,aram_30nap|2026-12-16,296.73,"Villamos zsinórár, 30 napos átlag"
+2026-12-16 20:01,mutato,deli_sav|2026-12-16,-0.2327,A legolcsóbb négyórás sáv eltérése a napi átlagtól
+2026-12-16 20:01,mutato,negativ_arany|2026-12-16,0.0,Nulla vagy negatív árú negyedórák aránya
+2026-12-16 20:01,mutato,fwd_jovo_ev|2026-12-16,171.0,Jövő évi zsinór termék ára (legfrissebb jegyzés)
+2026-12-16 20:01,mutato,gorbe_irany|2026-12-16,-0.2705,Második év ára az elsőhöz képest
+2026-12-16 20:01,mutato,gaz_30nap|2026-12-16,80.66,"Gáz másnapi ár, havi átlag"
+2026-12-16 20:01,mutato,nap_arany|2026-12-16,3.25,A napenergia részaránya a fogyasztásból
+2026-12-16 20:01,mutato,aram_gaz_arany|2026-12-16,3.68,Áram és gáz árának aránya
