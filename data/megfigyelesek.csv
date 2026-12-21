@@ -842,7 +842,6 @@ idopont,tema,kulcs,ertek,szoveg
 2026-12-21 14:02,mutato,negativ_arany|2026-12-21,0.0,Nulla vagy negatív árú negyedórák aránya
 2026-12-21 14:02,mutato,nap_arany|2026-12-21,2.15,A napenergia részaránya a fogyasztásból
 2026-12-21 14:19,gaz_da,2026-12-21,65.9,"Új CEEGEX másnapi gázár (2026-12-21): 65,90 EUR/MWh"
-2026-12-21 14:19,mutato,gaz_30nap|2026-12-21,77.72,"Gáz másnapi ár, havi átlag"
 2026-12-21 14:19,mutato,aram_gaz_arany|2026-12-21,3.8,Áram és gáz árának aránya
 2026-12-21 14:20,jegyzes,2026-12-11,9.0,9 határidős jegyzés érkezett a 2026-12-11 napra
 2026-12-21 14:20,jegyzes,2026-12-14,9.0,9 határidős jegyzés érkezett a 2026-12-14 napra
@@ -852,5 +851,19 @@ idopont,tema,kulcs,ertek,szoveg
 2026-12-21 14:20,jegyzes,2026-12-18,9.0,9 határidős jegyzés érkezett a 2026-12-18 napra
 2026-12-21 14:20,jegyzes,2026-12-21,9.0,9 határidős jegyzés érkezett a 2026-12-21 napra
 2026-12-21 14:20,mutato,fwd_jovo_ev|2026-12-21,160.0,Jövő évi zsinór termék ára (legfrissebb jegyzés)
-2026-12-21 14:23,mutato,deli_sav|2026-12-21,-0.2454,A legolcsóbb négyórás sáv eltérése a napi átlagtól
-2026-12-21 14:23,mutato,gorbe_irany|2026-12-21,-0.2062,Második év ára az elsőhöz képest
+2026-12-21 17:29,jegyzes,2026-11-20,9.0,9 határidős jegyzés érkezett a 2026-11-20 napra
+2026-12-21 17:29,jegyzes,2026-11-23,9.0,9 határidős jegyzés érkezett a 2026-11-23 napra
+2026-12-21 17:29,jegyzes,2026-11-24,9.0,9 határidős jegyzés érkezett a 2026-11-24 napra
+2026-12-21 17:29,jegyzes,2026-11-25,9.0,9 határidős jegyzés érkezett a 2026-11-25 napra
+2026-12-21 17:29,jegyzes,2026-11-26,9.0,9 határidős jegyzés érkezett a 2026-11-26 napra
+2026-12-21 17:29,jegyzes,2026-11-27,9.0,9 határidős jegyzés érkezett a 2026-11-27 napra
+2026-12-21 17:29,jegyzes,2026-11-30,9.0,9 határidős jegyzés érkezett a 2026-11-30 napra
+2026-12-21 17:29,jegyzes,2026-12-01,9.0,9 határidős jegyzés érkezett a 2026-12-01 napra
+2026-12-21 17:29,jegyzes,2026-12-02,9.0,9 határidős jegyzés érkezett a 2026-12-02 napra
+2026-12-21 17:29,jegyzes,2026-12-03,9.0,9 határidős jegyzés érkezett a 2026-12-03 napra
+2026-12-21 17:29,jegyzes,2026-12-04,9.0,9 határidős jegyzés érkezett a 2026-12-04 napra
+2026-12-21 17:29,jegyzes,2026-12-07,9.0,9 határidős jegyzés érkezett a 2026-12-07 napra
+2026-12-21 17:29,jegyzes,2026-12-10,9.0,9 határidős jegyzés érkezett a 2026-12-10 napra
+2026-12-21 17:29,mutato,deli_sav|2026-12-21,-0.2454,A legolcsóbb négyórás sáv eltérése a napi átlagtól
+2026-12-21 17:29,mutato,gorbe_irany|2026-12-21,-0.2062,Második év ára az elsőhöz képest
+2026-12-21 17:29,mutato,gaz_30nap|2026-12-21,77.7,"Gáz másnapi ár, havi átlag"
