@@ -212,7 +212,7 @@ def csucs_szorzo(napi: pd.DataFrame, ma: date, napok: int = 365) -> float | None
     t = napi.copy()
     t["datum"] = pd.to_datetime(t["nap"])
     t = t[(t["datum"] > pd.Timestamp(ma) - pd.Timedelta(days=napok)) & (t["datum"] <= pd.Timestamp(ma))
-          & (t["datum"].dt.weekday < 5)]
+          & (t["datum"].dt.day_of_week < 5)]
     zs, cs = pd.to_numeric(t["zsinor"], errors="coerce"), pd.to_numeric(t["csucs"], errors="coerce")
     if zs.sum() <= 0 or len(t) < 20:
         return None
@@ -231,7 +231,7 @@ def profil_spot(napi: pd.DataFrame, ma: date, csucs_arany: float, napok: int = 3
         return ki
     for o in ("zsinor", "csucs", "csucson_kivul"):
         t[o] = pd.to_numeric(t[o], errors="coerce")
-    hetkoznap = t["datum"].dt.weekday < 5
+    hetkoznap = t["datum"].dt.day_of_week < 5
     t["profil"] = t["zsinor"]
     t.loc[hetkoznap, "profil"] = csucs_arany * t["csucs"] + (1 - csucs_arany) * t["csucson_kivul"]
     t = t.sort_values("datum")

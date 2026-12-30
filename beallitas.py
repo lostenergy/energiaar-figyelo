@@ -1,7 +1,7 @@
 """Az Energiaár-figyelő beállításai. Itt érdemes módosítani, ha más csúcsidő vagy időtáv kell."""
 
-VERZIO = "v19"
-VERZIO_NAPJA = "2026-10-15"
+VERZIO = "v20"
+VERZIO_NAPJA = "2026-12-30"
 
 IDOZONA = "Europe/Budapest"
 

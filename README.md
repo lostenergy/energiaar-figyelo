@@ -1,4 +1,4 @@
-# Magyar energiaárak (v19, 2026-10-15)
+# Magyar energiaárak (v20, 2026-12-30)
 
 Webes árpult a magyar másnapi villamos energia (15 perces, a HUPX tőzsdéről) és a CEEGEX földgáz árairól, a hazai villamosenergia-termelés forrásonkénti bontásával, és az árakra ható hírek kitekintőjével.
 Az azonnali árakat megnyitáskor és a Frissítés gombra kéri le a forrásokból; adatbázis és háttérfolyamat nincs.

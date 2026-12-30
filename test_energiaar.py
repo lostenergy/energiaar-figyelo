@@ -758,3 +758,14 @@ def test_sorok_szama_vedi_az_elozmenyt():
     assert T.sorok_szama(hosszu) == 20 and T.sorok_szama(rovid) == 1
     assert T.sorok_szama("") == 0 and T.sorok_szama(None) == 0
     assert T.sorok_szama(rovid) < T.sorok_szama(hosszu)  # ezt a rövidebbet nem szabad kiírni
+
+
+def test_ket_nap_mindig_ketto_latszik():
+    """A holnapi ár megérkezéséig a tegnapi és a mai nap áll egymás mellett."""
+    ma = date(2026, 12, 30)
+    assert S.ket_nap(True, ma) == (ma, date(2026, 12, 31))
+    assert S.ket_nap(False, ma) == (date(2026, 12, 29), ma)
+    for van in (True, False):
+        regi, uj = S.ket_nap(van, ma)
+        assert (uj - regi).days == 1  # mindig két szomszédos nap
+        assert ma in (regi, uj)       # és a mai nap mindig köztük van

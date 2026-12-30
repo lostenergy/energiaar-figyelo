@@ -222,6 +222,18 @@ A kézzel írt vagy modellel készített összegzés a `data/kitekinto.csv` fáj
 nézegethető változatban és a weboldalon is ugyanaz látszik. Az önműködő összegzéshez nem kell
 tároló, az mindenhol magától elkészül.
 
+## Mindig két nap, és a gyors nyitás
+
+A Villamos energia fülön mindig két teljes nap áll egymás mellett, hogy legyen mihez hasonlítani.
+Amíg a holnapi ár nem született meg (jellemzően délután egy óráig), a tegnapi és a mai nap
+látszik; amint a holnapi megjön, a mai és a holnapi. A számkártyák, a 48 órás görbe és az
+összehasonlító táblázat együtt vált át, a feliratok pedig megmondják, melyik napról van szó.
+
+Az oldal két körben tölt be. Az első körben csak a tőzsdei árak jönnek le, ezért a fejléc és a
+villamos árak néhány másodperc alatt megjelennek. A lassabb források (földgáz, termelés, erőművi
+kiesések, hírek) a háttérben, egyszerre töltődnek, és maguktól beállnak a helyükre; addig az
+állapotsorban ez áll: „a többi adat még tölt”. Nem kell várni és nem kell újratölteni.
+
 ## Napi használat
 
 Nyisd meg az alkalmazást, és nézd meg a számokat. Ha közben új ár jelent meg, nyomd meg a **Frissítés** gombot.

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from html.parser import HTMLParser
 
@@ -376,19 +377,30 @@ def feldolgoz_kapacitas(adat: dict) -> pd.DataFrame:
 
 def leker_termeles(kezdet: date, veg: date, szakasz_nap: int = 30) -> pd.DataFrame:
     """Magyar villamosenergia-termelés forrásonként, negyedórás bontásban (Energy-Charts)."""
-    reszek = []
-    aktualis = kezdet
+    # A hosszú időszakot szakaszokra bontva kérjük le, és a szakaszokat egyszerre, mert
+    # sorban megvárni őket feleslegesen lassú.
+    szakaszok, aktualis = [], kezdet
     while aktualis <= veg:
         szakasz_vege = min(aktualis + timedelta(days=szakasz_nap - 1), veg)
-        parameterek = {"country": "hu", "start": aktualis.isoformat(), "end": szakasz_vege.isoformat()}
-        valasz = keres(B.TERMELES_URL, parameterek, "Energy-Charts (termelés)")
+        szakaszok.append((aktualis, szakasz_vege))
+        aktualis = szakasz_vege + timedelta(days=1)
+
+    def egy_szakasz(hatarok):
+        tol, ig = hatarok
+        valasz = keres(B.TERMELES_URL,
+                       {"country": "hu", "start": tol.isoformat(), "end": ig.isoformat()},
+                       "Energy-Charts (termelés)")
         if valasz.status_code == 404:
-            aktualis = szakasz_vege + timedelta(days=1)
-            continue
+            return None
         if valasz.status_code != 200:
             raise ForrasHiba(f"Energy-Charts HTTP {valasz.status_code} (termelés)")
-        reszek.append(feldolgoz_termeles(valasz.json()))
-        aktualis = szakasz_vege + timedelta(days=1)
+        return feldolgoz_termeles(valasz.json())
+
+    if len(szakaszok) == 1:
+        reszek = [t for t in [egy_szakasz(szakaszok[0])] if t is not None]
+    else:
+        with ThreadPoolExecutor(max_workers=min(4, len(szakaszok))) as vegrehajto:
+            reszek = [t for t in vegrehajto.map(egy_szakasz, szakaszok) if t is not None]
     if not reszek:
         return ures(TERMELES_OSZLOPOK)
     tabla = pd.concat(reszek, ignore_index=True).drop_duplicates("unix", keep="last").sort_values("unix")

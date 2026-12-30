@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 
@@ -75,6 +75,15 @@ def idoszaki_atlagok(napi: pd.DataFrame, ma: date) -> pd.DataFrame:
             "napok": len(resz),
         })
     return pd.DataFrame(sorok)
+
+
+def ket_nap(van_holnapi_ar: bool, ma: date) -> tuple[date, date]:
+    """Melyik két nap látszik egymás mellett az összehasonlításban.
+
+    Amíg a holnapi ár nem született meg (jellemzően 13 óráig), a tegnapi és a mai nap;
+    utána a mai és a holnapi. Így mindig két teljes nap van egymás mellett.
+    """
+    return (ma, ma + timedelta(days=1)) if van_holnapi_ar else (ma - timedelta(days=1), ma)
 
 
 def valtozas(uj, regi) -> float | None:
