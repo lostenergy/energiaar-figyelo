@@ -711,13 +711,31 @@ def test_keres_ujraprobal_atmeneti_kiesesnel(monkeypatch):
     hivasok = []
 
     def get(cim, params=None, headers=None, timeout=None):
-        hivasok.append(cim)
-        return Valasz(503 if len(hivasok) < 3 else 200, {"rendben": True})
+        hivasok.append(timeout)
+        return Valasz(503 if len(hivasok) < 2 else 200, {"rendben": True})
 
     monkeypatch.setattr(F.requests, "get", get)
     monkeypatch.setattr(F.time, "sleep", lambda mp: None)
     valasz = F.keres("http://proba", {"a": 1}, "Próba")
-    assert valasz.status_code == 200 and len(hivasok) == 3
+    assert valasz.status_code == 200 and len(hivasok) == 2
+    # a csatlakozásra rövid, a válaszra hosszabb határidő jár
+    assert hivasok[0] == (F.CSATLAKOZAS_IDOKORLAT, B.HTTP_IDOKORLAT)
+    assert F.CSATLAKOZAS_IDOKORLAT <= 10
+
+
+def test_keres_emberi_hibauzenetet_ad(monkeypatch):
+    """Ne a kiszolgáló nyers szövege jelenjen meg a felületen."""
+    def get(*a, **k):
+        raise F.requests.exceptions.ConnectTimeout(
+            "HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded")
+
+    monkeypatch.setattr(F.requests, "get", get)
+    monkeypatch.setattr(F.time, "sleep", lambda mp: None)
+    with pytest.raises(F.ForrasHiba) as hiba:
+        F.keres("http://proba", None, "Energy-Charts")
+    uzenet = str(hiba.value)
+    assert uzenet == "Energy-Charts: a kiszolgáló nem válaszolt, nem lehetett csatlakozni"
+    assert "HTTPSConnectionPool" not in uzenet and "Max retries" not in uzenet
 
 
 def test_keres_feladja_tartos_kieseskor(monkeypatch):

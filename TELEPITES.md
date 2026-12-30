@@ -187,6 +187,27 @@ A HUPX felületéről érkezik az **erőművi kiesések** listája is, ami a Ter
 melyik egység áll, tervezetten vagy üzemzavar miatt, mennyi teljesítménnyel és meddig. A nem
 tervezett kiesés az, ami a másnapi árat hirtelen megemelheti, ezért az kerül a lista elejére.
 
+## A rendszerirányító adatai (MAVIR)
+
+A Termelés fül legfelső szakasza a **MAVIR** saját közléséből dolgozik. Ez azért kell, mert a
+rendszerirányító olyasmit is lát, amit az ENTSO-E nem közöl:
+
+- a **háztartási napelemek** (HMKE) becsült termelése, az előrejelzésükkel együtt,
+- a hazai erőművek **szén-dioxid-kibocsátása**, negyedóránként,
+- részletesebb erőművi bontás (lignit, feketekőszén, olaj, szemétégető külön).
+
+A háztartási napelem azért fontos, mert a mérőóra mögött termel: a hálózati mérésekben nem
+termelésként jelenik meg, hanem kisebb fogyasztásként. A beépített teljesítménye háromezer
+megawatt fölött van, tehát enélkül a napenergia szerepéről hiányos kép alakul ki.
+
+Két dolgot érdemes a számok olvasásánál tudni. A szén-dioxid-érték csak a hazai erőművek
+kibocsátását tartalmazza, a behozott áramét nem, ezért alacsonyabb a szokásos hálózati
+mutatóknál. A részletes erőművi bontás összege pedig valamivel kevesebb, mint amennyit a MAVIR
+hazai termelésként közöl; ezért szerepel az ábrán a bontás rétegként, a terhelés pedig vonalként.
+
+Ez a forrás is belépés és kulcs nélkül olvasható. Az adat negyedórás, és hét napnyi előzményt
+őrzünk meg belőle a tárolóban (`data/mavir_*.csv`).
+
 ## Kitekintő fül
 
 Ez a fül azt mutatja meg, mi mozgatja éppen az árakat, három körben: Magyarország, Európa és a
@@ -222,6 +243,36 @@ A kézzel írt vagy modellel készített összegzés a `data/kitekinto.csv` fáj
 nézegethető változatban és a weboldalon is ugyanaz látszik. Az önműködő összegzéshez nem kell
 tároló, az mindenhol magától elkészül.
 
+## Háttérgyűjtés (ajánlott, ingyenes)
+
+Alapból az alkalmazás akkor kéri le az adatokat, amikor megnyitod. Ettől lassú a nyitás, és
+csak akkor gyűlik előzmény, amikor valaki megnézi. A `gyujto.py` és a hozzá tartozó
+`.github/workflows/gyujtes.yml` ezt megfordítja: a GitHub félóránként lefuttatja a gyűjtést,
+és az eredményt visszaírja a tárolóba. Az alkalmazás ilyenkor kész adatot talál, és nem kér le
+semmit élőben.
+
+Beüzemelés, egyszeri, körülbelül két perc:
+
+1. Töltsd fel a csomag teljes tartalmát, benne a `.github` mappával. Ha az nem jelenik meg a
+   kicsomagolt mappában, a tárolóban **Add file > Create new file**, a név mezőbe írd be:
+   `.github/workflows/gyujtes.yml`, és másold bele a csomagban lévő fájl tartalmát.
+2. A tárolóban: **Settings > Actions > General**, és a **Workflow permissions** résznél legyen
+   kiválasztva a **Read and write permissions**, majd **Save**. Enélkül a gyűjtés lefut, de nem
+   tudja visszaírni az adatot.
+3. Az **Actions** fülön válaszd ki az **Adatgyűjtés** nevű folyamatot, és nyomj egy
+   **Run workflow** gombot. Az első futás néhány percig tart, mert a teljes előzményt lehozza.
+
+Ezután magától dolgozik. Ha működik, az alkalmazás fejlécében nem az áll, hogy „élő, lekérve”,
+hanem hogy **„gyűjtve 10:35-kor”**. A Frissítés gomb ilyenkor is élőben kérdez rá a forrásokra,
+ha nem akarsz a következő gyűjtésre várni.
+
+Két dolgot érdemes tudni. A GitHub az ütemezett folyamatokat leállítja, ha a tárolóban hatvan
+napig nincs emberi tevékenység; erről előtte e-mailt küld, és egy kattintással újraindítható.
+Az ütemezés pedig nem másodpercre pontos, néha pár perccel később indul, ez a szolgáltatás
+sajátja.
+
+Ha a gyűjtőt nem üzemeled be, minden a régi módon működik tovább, csak lassabban.
+
 ## Mindig két nap, és a gyors nyitás
 
 A Villamos energia fülön mindig két teljes nap áll egymás mellett, hogy legyen mihez hasonlítani.
@@ -229,9 +280,9 @@ Amíg a holnapi ár nem született meg (jellemzően délután egy óráig), a te
 látszik; amint a holnapi megjön, a mai és a holnapi. A számkártyák, a 48 órás görbe és az
 összehasonlító táblázat együtt vált át, a feliratok pedig megmondják, melyik napról van szó.
 
-Az oldal két körben tölt be. Az első körben csak a tőzsdei árak jönnek le, ezért a fejléc és a
+Háttérgyűjtő nélkül az oldal két körben tölt be. Az első körben csak a tőzsdei árak jönnek le, ezért a fejléc és a
 villamos árak néhány másodperc alatt megjelennek. A lassabb források (földgáz, termelés, erőművi
-kiesések, hírek) a háttérben, egyszerre töltődnek, és maguktól beállnak a helyükre; addig az
+kiesések, hírek, MAVIR) a háttérben, egyszerre töltődnek, és maguktól beállnak a helyükre; addig az
 állapotsorban ez áll: „a többi adat még tölt”. Nem kell várni és nem kell újratölteni.
 
 ## Napi használat

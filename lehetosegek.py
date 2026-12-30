@@ -52,7 +52,7 @@ def orai_profil(villamos: pd.DataFrame, ma: date, napok: int = 60) -> pd.DataFra
     t["ar"] = pd.to_numeric(t["ar"], errors="coerce")
     t["perc"] = pd.to_numeric(t["perc"], errors="coerce").fillna(15)
     t["ora"] = pd.to_numeric(t["ora"], errors="coerce")
-    t["hetvege"] = t["datum"].dt.weekday >= 5
+    t["hetvege"] = t["datum"].dt.day_of_week >= 5
     t["suly"] = t["ar"] * t["perc"]
 
     ki = pd.DataFrame({"ora": range(24)})

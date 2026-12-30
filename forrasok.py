@@ -30,20 +30,39 @@ class ForrasHiba(Exception):
 
 # ---------------------------------------------------------------- Villamos energia
 
-# A forrás időnként rövid időre kiesik (503). Ilyenkor nem adjuk fel az első próbálkozásra.
-UJRAPROBA = 3
-VARAKOZAS = (1.5, 4.0)
+# A forrás időnként rövid időre kiesik (503), ezért nem adjuk fel az első próbálkozásra.
+# A csatlakozásra viszont rövid határidőt szabunk: ha a kiszolgáló el sem érhető, azt pár
+# másodperc alatt ki lehet deríteni, és fölösleges fél percet várni rá.
+UJRAPROBA = 2
+VARAKOZAS = (2.0, 4.0)
+CSATLAKOZAS_IDOKORLAT = 6
 
 
-def keres(cim: str, parameterek: dict | None = None, nev: str = "A forrás") -> requests.Response:
-    """Lekérés újrapróbálkozással. Az átmeneti kiesést (5xx) és a hálózati hibát újrapróbálja."""
+def _emberi_hiba(nev: str, e: Exception) -> str:
+    """Rövid, magyar üzenet a hálózati hibákból, a kiszolgáló nyers szövege nélkül."""
+    if isinstance(e, requests.exceptions.ConnectTimeout):
+        return f"{nev}: a kiszolgáló nem válaszolt, nem lehetett csatlakozni"
+    if isinstance(e, requests.exceptions.ReadTimeout):
+        return f"{nev}: a kiszolgáló elkezdte, de nem fejezte be a választ"
+    if isinstance(e, requests.exceptions.ConnectionError):
+        return f"{nev}: a kiszolgáló most nem érhető el"
+    return f"{nev}: a lekérés nem sikerült ({type(e).__name__})"
+
+
+def keres(cim: str, parameterek: dict | None = None, nev: str = "A forrás",
+          fejlec: dict | None = None) -> requests.Response:
+    """Lekérés újrapróbálkozással. Az átmeneti kiesést (5xx) és a hálózati hibát újrapróbálja.
+
+    A fejlec a közös HTTP-fejléchez adódik hozzá: van forrás, amelyik máshogy nem válaszol.
+    """
     utolso = ""
     for proba in range(UJRAPROBA):
         try:
-            valasz = requests.get(cim, params=parameterek, headers=B.HTTP_FEJLEC,
-                                  timeout=B.HTTP_IDOKORLAT)
+            valasz = requests.get(cim, params=parameterek,
+                                  headers={**B.HTTP_FEJLEC, **(fejlec or {})},
+                                  timeout=(CSATLAKOZAS_IDOKORLAT, B.HTTP_IDOKORLAT))
         except requests.RequestException as e:
-            utolso = f"{nev} nem érhető el: {e}"
+            utolso = _emberi_hiba(nev, e)
         else:
             if valasz.status_code < 500:
                 return valasz

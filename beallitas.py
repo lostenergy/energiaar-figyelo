@@ -1,6 +1,6 @@
 """Az Energiaár-figyelő beállításai. Itt érdemes módosítani, ha más csúcsidő vagy időtáv kell."""
 
-VERZIO = "v20"
+VERZIO = "v20.2"
 VERZIO_NAPJA = "2026-12-30"
 
 IDOZONA = "Europe/Budapest"
@@ -21,6 +21,18 @@ KAPACITAS_ELTARTHATOSAG = 24 * 3600
 HUPX_ARAK_URL = "https://labs.hupx.hu/data/v1/dam_aggregated_trading_data_15min"
 HUPX_KIESESEK_URL = "https://labs.hupx.hu/data/v1/iip"
 KIESESEK_ELTARTHATOSAG = 30 * 60
+
+# MAVIR rtdwweb: a rendszerirányító saját közlése. Innen jön az, amit az ENTSO-E nem ad meg:
+# a háztartási napelemek termelése, a hazai erőművek szén-dioxid-kibocsátása és a részletes
+# erőművi bontás. Az egyes ábrák azonosítóját a mavir.py tartalmazza.
+MAVIR_URL = "https://rtdwweb.mavir.hu/rtdwweb/webuser/chart"
+MAVIR_FEJLEC = {"Accept": ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,"
+                           "application/vnd.ms-excel,*/*"),
+                "Referer": "https://rtdwweb.mavir.hu/rtdwweb/webuser/GenerateChartsServlet"}
+# Egy körben ennyi napot kér le, és ennyi napnyi negyedórás adatot őriz meg a tárolóban
+MAVIR_NAP = 3
+MAVIR_MEGORZES = 7
+MAVIR_ELTARTHATOSAG = 15 * 60
 
 # Csúcsidőszak: 8 órától 20 óráig (a 20 óra már nem része)
 CSUCS_KEZDET = 8

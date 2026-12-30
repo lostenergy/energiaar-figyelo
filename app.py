@@ -9,6 +9,7 @@ Indítás saját gépen: streamlit run app.py
 from __future__ import annotations
 
 import io
+import json
 import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -26,8 +27,10 @@ import elemzes as E
 import forrasok as F
 import hataridos as H
 import hirek as HI
+import gyujto as GY
 import hupx as HU
 import lehetosegek as L
+import mavir as MV
 import megfigyeles as M
 import osszegzes as O
 import szamitas as S
@@ -339,7 +342,12 @@ TAROLT = {"napi": "data/villamos_napi.csv", "negyedora": "data/villamos_15perc.c
           "gaz": "data/gaz_masnapi.csv", "gaz_wd": "data/gaz_napon_belul.csv",
           "hataridos": "hataridos.csv", "naplo": "data/megfigyelesek.csv",
           "termeles_napi": "data/termeles_napi.csv",
-          "kitekinto": "data/kitekinto.csv"}
+          "kitekinto": "data/kitekinto.csv",
+          "kiesesek": "data/kiesesek.csv", "hirek": "data/hirek.csv",
+          "mavir_termeles": "data/mavir_termeles.csv",
+          "mavir_szendioxid": "data/mavir_szendioxid.csv",
+          "mavir_hmke": "data/mavir_hmke.csv",
+          "allapot": "data/allapot.json"}
 NEGYEDORA_MEGORZES = 70  # ennyi napnyi negyedórás árat őrzünk meg részletesen
 MERET_HATAR = 900_000     # a GitHub felülete egy megabájt fölött már nem kezeli jól a fájlokat
 
@@ -388,17 +396,42 @@ def elokeszit(ma: date) -> None:
     def indul():
         add_script_run_ctx(threading.current_thread(), ctx)
 
-    feladatok = [lambda: termeles_friss(ma), lambda: gaz_adatok(ma), kapacitas_adat,
-                 lambda: kiesesek_adat(ma), hirek_adat]
+    feladatok = [("termeles", lambda: termeles_friss(ma)), ("gaz", lambda: gaz_adatok(ma)),
+                 ("kapacitas", kapacitas_adat), ("kiesesek", lambda: kiesesek_adat(ma)),
+                 ("hirek", hirek_adat), ("mavir", lambda: mavir_friss(ma))]
 
-    def biztonsagos(fv):
+    kiesett = set()
+
+    def biztonsagos(tetel):
+        nev, fv = tetel
         try:
             fv()
         except Exception:
-            pass
+            kiesett.add(nev)
 
     with ThreadPoolExecutor(max_workers=len(feladatok), initializer=indul) as vegrehajto:
         list(vegrehajto.map(biztonsagos, feladatok))
+    # Amit most nem sikerült lekérni, azt ebben a körben nem próbáljuk újra.
+    st.session_state["kiesett_forrasok"] = kiesett
+
+
+def gyujto_allapota(mentett: dict) -> dict:
+    """Mit üzen a háttérgyűjtő: mikor futott utoljára, és mit talált."""
+    try:
+        return json.loads(mentett.get("allapot") or "{}")
+    except (ValueError, TypeError):
+        return {}
+
+
+def hirek_tarolobol(szoveg: str | None) -> dict:
+    """A gyűjtő által mentett hírek ugyanabban a formában, mint az élő lekérés."""
+    tabla = T.szoveg_tablava(szoveg, HI.OSZLOPOK)
+    if tabla.empty:
+        return {"hirek": tabla, "hibak": [], "forrasok": 0}
+    tabla["ido"] = pd.to_datetime(tabla["ido"], utc=True, errors="coerce")
+    tabla["pont"] = pd.to_numeric(tabla["pont"], errors="coerce").fillna(0)
+    return {"hirek": tabla.dropna(subset=["ido"]).reset_index(drop=True),
+            "hibak": [], "forrasok": 0}
 
 
 class _Kihagyva(Exception):
@@ -438,6 +471,17 @@ def kiesesek_adat(ma: date) -> pd.DataFrame:
     return HU.leker_kiesesek(ma)
 
 
+@st.cache_data(ttl=B.MAVIR_ELTARTHATOSAG, show_spinner=False)
+def mavir_friss(ma: date) -> dict:
+    """A rendszerirányító három adatsora az elmúlt néhány napra."""
+    kezdet, veg = MV.napok(ma, B.MAVIR_NAP)
+    tablak, hibak = MV.leker_mind(kezdet, veg)
+    if hibak and all(t.empty for t in tablak.values()):
+        # Ha egyik sem jött meg, az tényleges hiba: ne tárolódjon el üres eredményként.
+        raise MV.MavirHiba(hibak[0])
+    return tablak
+
+
 @st.cache_data(ttl=B.HIREK_ELTARTHATOSAG, show_spinner=False)
 def hirek_adat() -> dict:
     return HI.osszegyujt(napok=B.HIREK_NAP, darab=B.HIREK_DARAB)
@@ -462,7 +506,7 @@ def gaz_adatok(ma: date) -> tuple[pd.DataFrame, pd.DataFrame]:
         return masnapi.result(), napon_belul.result()
 
 
-def betolt(ma: date, mentett: dict, teljes: bool = True) -> dict:
+def betolt(ma: date, mentett: dict, teljes: bool = True, elo_arak: bool = True) -> dict:
     """Tárolt és élő adatok összefésülése. Egy forrás hibája nem akadályozza a többit.
 
     A teljes=False az első körre való: ilyenkor csak az árak jönnek le a hálózatról, a
@@ -483,18 +527,23 @@ def betolt(ma: date, mentett: dict, teljes: bool = True) -> dict:
 
     # A tőzsde saját adata a legfrissebb és a leghitelesebb, ezért ez írja felül a többit.
     try:
+        if not elo_arak:
+            raise _Kihagyva()
         hupx_arak = hupx_friss(ma)
         if not hupx_arak.empty:
             ki["forgalom"] = HU.napi_forgalom(hupx_arak)
+    except _Kihagyva:
+        hupx_arak = F.ures(HU.ARAK_OSZLOPOK)
     except Exception as e:
         hupx_arak = F.ures(HU.ARAK_OSZLOPOK)
         ki["hibak"].append(f"HUPX: {e}")
 
-    try:
-        villamos = F.egyesit([villamos, villamos_friss(ma)], "unix")
-    except Exception as e:
-        ki["hibak"].append(f"Villamos árak: {e}")
-    if not van_elozmeny:
+    if elo_arak:
+        try:
+            villamos = F.egyesit([villamos, villamos_friss(ma)], "unix")
+        except Exception as e:
+            ki["hibak"].append(f"Villamos árak: {e}")
+    if elo_arak and not van_elozmeny:
         try:
             hosszu = villamos_elozmeny(ma - timedelta(days=B.FRISS_NAP + 1), B.ELOZMENY_NAP)
             villamos = F.egyesit([hosszu, villamos], "unix")
@@ -515,8 +564,9 @@ def betolt(ma: date, mentett: dict, teljes: bool = True) -> dict:
 
     tarolt_termeles = T.szoveg_tablava(mentett.get("termeles_napi"), TE.NAPI_OSZLOPOK)
     ki["termeles"] = F.ures(F.TERMELES_OSZLOPOK)
+    kiesett = st.session_state.get("kiesett_forrasok", set())
     try:
-        if not teljes:
+        if not teljes or "termeles" in kiesett:
             raise _Kihagyva()
         ki["termeles"] = termeles_friss(ma)
         hosszu_kell = (tarolt_termeles.empty or len(tarolt_termeles) < 45
@@ -536,8 +586,20 @@ def betolt(ma: date, mentett: dict, teljes: bool = True) -> dict:
             tarolt_termeles[oszlop] = pd.to_numeric(tarolt_termeles[oszlop], errors="coerce")
     ki["termeles_napi"] = TE.egyesit_napi(tarolt_termeles, TE.napi_osszesites(ki["termeles"]))
 
+    # MAVIR: a tárolt adat azonnal rendelkezésre áll, élőben csak a második körben frissítjük.
+    mavir_tablak = {a: MV.szamma(T.szoveg_tablava(mentett.get(f"mavir_{a}"), MV.OSZLOPOK[a]), a)
+                    for a in MV.ADATSOR}
+    if teljes and "mavir" not in kiesett:
+        try:
+            for adatsor, tabla in mavir_friss(ma).items():
+                mavir_tablak[adatsor] = MV.egyesit(mavir_tablak[adatsor], tabla, adatsor,
+                                                   B.MAVIR_MEGORZES)
+        except Exception as e:
+            ki["hibak"].append(f"MAVIR: {e}")
+    ki["mavir"] = mavir_tablak
+
     gaz, gaz_wd = None, None
-    if teljes:
+    if teljes and "gaz" not in kiesett:
         try:
             gaz, gaz_wd = gaz_adatok(ma)
         except Exception as e:
@@ -580,7 +642,8 @@ def ment_tarolóba(adat: dict, mentett: dict) -> list[str]:
     tetelek = [("napi", adat["napi"]), ("negyedora", negyedora),
                ("gaz", adat["gaz"]), ("gaz_wd", adat["gaz_wd"]),
                ("naplo", st.session_state.get("naplo")),
-               ("termeles_napi", adat.get("termeles_napi"))]
+               ("termeles_napi", adat.get("termeles_napi")),
+               *((f"mavir_{nev}", t) for nev, t in adat.get("mavir", {}).items())]
     mentve, gondok = [], []
     for kulcs, tabla in tetelek:
         if tabla is None or tabla.empty:
@@ -610,10 +673,12 @@ def ment_tarolóba(adat: dict, mentett: dict) -> list[str]:
 def mindent_ujra() -> None:
     st.session_state.pop("masodik_kor", None)
     st.session_state.pop("elso_festes_kesz", None)
+    st.session_state["kenyszer_elo"] = True
     villamos_friss.clear()
     hupx_friss.clear()
     kiesesek_adat.clear()
     termeles_friss.clear()
+    mavir_friss.clear()
     kapacitas_adat.clear()
     hirek_adat.clear()
     gaz_adatok.clear()
@@ -641,21 +706,33 @@ with st.container(key="hos"):
         if st.session_state.get(kulcs):
             hely.markdown(st.session_state[kulcs], unsafe_allow_html=True)
 
-# Fokozatos betöltés. Az első körben csak az árak jönnek le, hogy az oldal rögtön látszódjon;
-# a lassabb forrásokat (gáz, termelés, kiesések, hírek) a háttérben induló második kör hozza.
+# Honnan jöjjön az adat. Ha a háttérgyűjtő nemrég futott, a tárolóban minden készen van,
+# és semmit nem kell élőben lekérni: az oldal egy lépésben, gyorsan megjelenik. Ha nincs
+# gyűjtő (vagy régen futott), két körben töltünk: előbb az árak, utána a többi.
 MASODIK_KOR = bool(st.session_state.get("masodik_kor"))
+with st.spinner("Adatok betöltése..."):
+    mentett = tarolt_adatok(tarolo(), st.session_state.get("tarolo_jel", 0))
+
+GYUJTO = gyujto_allapota(mentett)
+KENYSZER = bool(st.session_state.pop("kenyszer_elo", False))
+ELO_KELL = KENYSZER or not GY.friss_e(GYUJTO)
+if not ELO_KELL:
+    MASODIK_KOR = True
 
 with st.spinner("Árak lekérése..."):
-    mentett = tarolt_adatok(tarolo(), st.session_state.get("tarolo_jel", 0))
-    if MASODIK_KOR:
+    if ELO_KELL and MASODIK_KOR:
         elokeszit(ma)
-    adat = betolt(ma, mentett, teljes=MASODIK_KOR)
-    arf = arfolyam()
+    adat = betolt(ma, mentett, teljes=MASODIK_KOR, elo_arak=ELO_KELL)
+    # Az árfolyamot is a gyűjtő hozza, ha friss; így nincs egyetlen élő lekérés sem.
+    arf = GYUJTO.get("arfolyam") if not ELO_KELL else None
+    if not (isinstance(arf, dict) and arf.get("arfolyam")):
+        arf = arfolyam()
 
 villamos, napi, gaz, gaz_wd = adat["villamos"], adat["napi"], adat["gaz"], adat["gaz_wd"]
 termeles_ora, termeles_napi = adat["termeles"], adat["termeles_napi"]
+mavir_adat = adat.get("mavir", {})
 kapacitas = pd.DataFrame(columns=F.KAPACITAS_OSZLOPOK)
-if MASODIK_KOR:
+if MASODIK_KOR and ELO_KELL:
     try:
         kapacitas = kapacitas_adat()
     except Exception:
@@ -718,8 +795,9 @@ uj_esemeny = M.uj_esemenyek(st.session_state.naplo, most.to_pydatetime(), napi, 
 if not uj_esemeny.empty:
     st.session_state.naplo = M.egyesit(st.session_state.naplo, uj_esemeny)
 
+# Ha a háttérgyűjtő friss adatot hozott, az adatok gazdája ő: ilyenkor az alkalmazás nem ír.
 mentve = []
-if MASODIK_KOR and tarolo().mukodik and not villamos.empty:
+if MASODIK_KOR and ELO_KELL and tarolo().mukodik and not villamos.empty:
     try:
         mentve = ment_tarolóba(adat, mentett)
         hibak += [f"Mentés: {g}" for g in st.session_state.get("mentesi_gondok", [])]
@@ -728,7 +806,10 @@ if MASODIK_KOR and tarolo().mukodik and not villamos.empty:
 
 # ---- a nyitósáv tartalma
 
-allapot = [f"élő, lekérve {most.strftime('%H:%M')}-kor"]
+if not ELO_KELL and GYUJTO.get("frissitve"):
+    allapot = [f"gyűjtve {str(GYUJTO['frissitve'])[11:16]}-kor"]
+else:
+    allapot = [f"élő, lekérve {most.strftime('%H:%M')}-kor"]
 if not MASODIK_KOR:
     allapot.append("a többi adat még tölt")
 if not napi.empty:
@@ -822,7 +903,16 @@ st.session_state["szamok_html"] = f'<div class="hos-szamok">{szam_html}</div>{cs
 szam_hely.markdown(st.session_state["szamok_html"], unsafe_allow_html=True)
 
 if hibak:
-    st.warning("Nem minden lépés sikerült:\n\n" + "\n\n".join(hibak))
+    if not villamos.empty:
+        # Az árak megvannak (a másik forrásból), ezért ez csak megjegyzés, nem figyelmeztetés.
+        with st.expander(f"Egy forrás most nem válaszolt ({len(hibak)})"):
+            for hiba in hibak:
+                st.markdown(f"- {hiba}")
+            st.markdown('<p class="ear-megj">Az árak a másik forrásból megvannak. A kieső forrás '
+                        'adata a következő sikeres lekéréskor magától pótlódik.</p>',
+                        unsafe_allow_html=True)
+    else:
+        st.warning("Nem minden lépés sikerült:\n\n" + "\n\n".join(hibak))
 
 (lap_villamos, lap_gaz, lap_termeles, lap_kitekinto, lap_lehetoseg, lap_hataridos,
  lap_elozmeny) = st.tabs(
@@ -1284,6 +1374,123 @@ with lap_hataridos:
 # ------------------------------------------------------------------ termelés
 
 with lap_termeles:
+    # A rendszerirányító saját adata. Ez az egyetlen forrás, amely a háztartási napelemeket
+    # is megbecsüli: azok a mérőóra mögött termelnek, ezért a hálózati mérésekben nem
+    # termelésként, hanem kisebb fogyasztásként jelennek meg.
+    mavir_termeles_t = mavir_adat.get("termeles", MV.ures("termeles"))
+    mavir_hmke_t = mavir_adat.get("hmke", MV.ures("hmke"))
+    mavir_co2_t = mavir_adat.get("szendioxid", MV.ures("szendioxid"))
+    mavir_latszik = not mavir_termeles_t.empty
+    if mavir_termeles_t.empty and not MASODIK_KOR:
+        tolt_uzenet("A rendszerirányító adatai a háttérben töltődnek be.")
+    elif not mavir_termeles_t.empty:
+        mv = MV.aktualis(mavir_termeles_t, mavir_hmke_t, mavir_co2_t)
+        alcim("Mi megy most a rendszerben, a háztartási napelemekkel együtt?",
+              "A MAVIR negyedórás közlése. A háztartási napelem a mérőóra mögött termel, "
+              "ezért a tőzsdei és a hálózati adatokban nem látszik, pedig ma már ez a "
+              "napenergia jelentős része.")
+        beepitett_arany = (f"a beépített {hu(mv['hmke_beepitett'], 0)} MW "
+                           f"{hu(mv['hmke'] / mv['hmke_beepitett'] * 100, 0)} százaléka"
+                           if mv.get("hmke") and mv.get("hmke_beepitett") else "MW")
+        kartyak([
+            ("Napelem együtt", hu(mv.get("nap_egyutt"), 0),
+             f"MW, az igény {hu(mv['nap_arany'], 1)} százaléka" if mv.get("nap_arany") is not None
+             else "MW, ipari és háztartási"),
+            ("Ebből háztartási", hu(mv.get("hmke"), 0), beepitett_arany),
+            ("Ipari napelem", hu(mv.get("ipari_pv"), 0), "MW, hálózatra termelő erőművek"),
+            ("Szén-dioxid", hu(mv.get("szendioxid_g_kwh"), 0) + " g",
+             "kilowattóránként, a hazai termelésé"),
+            ("Bruttó terhelés", hu(mv.get("terheles"), 0), "MW, mért rendszerterhelés"),
+            ("Import-export szaldó", hu(mv.get("szaldo"), 0),
+             "MW behozatal" if (mv.get("szaldo") or 0) >= 0 else "MW kivitel"),
+        ])
+        if mv.get("ido"):
+            st.markdown(
+                f'<p class="ear-megj">Állapot: {escape(str(mv["ido"]))}. A szén-dioxid-érték '
+                'a hazai erőművek kibocsátása a rendszerterhelésre vetítve; a behozott áram '
+                'kibocsátása nincs benne, ezért alacsonyabb a szokásos hálózati mutatóknál.</p>',
+                unsafe_allow_html=True)
+
+        mix = MV.mix_tabla(mavir_termeles_t, mavir_hmke_t, (ma - timedelta(days=1)).isoformat())
+        if not mix.empty:
+            alcim("Honnan jött az áram negyedóránként?",
+                  "A rétegek a MAVIR erőművi bontása, legfelül a háztartási napelemmel. "
+                  "A szaggatott vonal a bruttó rendszerterhelés: a rétegek és a vonal közötti "
+                  "rés a behozatal és a bontásban nem szereplő kisebb termelés.")
+            mix["idopont"] = pd.to_datetime(mix["ido"])
+            fig = go.Figure()
+            for kulcs, nev, szin, _ in MV.MIX:
+                fig.add_scatter(x=mix["idopont"], y=mix[kulcs], name=nev, mode="lines",
+                                stackgroup="mavir", line=dict(width=2, color="white"),
+                                fillcolor=szin,
+                                hovertemplate="%{y:.0f} MW<extra>" + nev + "</extra>")
+            fig.add_scatter(x=mix["idopont"], y=mix["terheles"], name="Bruttó terhelés",
+                            mode="lines", line=dict(color=SZ["tinta"], width=2.5, dash="dot"),
+                            hovertemplate="%{y:.0f} MW<extra>Bruttó terhelés</extra>")
+            abra_alap(fig, 340)
+            # A jelmagyarázat nyolc tételes, ezért magasabbra kerül, hogy a napfeliratoknak
+            # maradjon egy külön sor alatta.
+            fig.update_layout(hovermode="x unified", legend=dict(y=1.3),
+                              margin=dict(l=0, r=6, t=72, b=0))
+            # A napfelirat az adott nap adatainak közepére kerül, nem fix délre: így a
+            # megkezdett napnál nem nyúlik ki az ábra az adaton túlra.
+            for eltolas, szin in ((-1, SZ["acel"]), (0, SZ["tinta"])):
+                nap = ma + timedelta(days=eltolas)
+                aznap = mix[mix["idopont"].dt.strftime("%Y-%m-%d") == nap.isoformat()]
+                if not aznap.empty:
+                    kozep = aznap["idopont"].iloc[len(aznap) // 2]
+                    fig.add_annotation(x=kozep, y=1.0, yref="paper",
+                                       text=f"<b>{hu_datum(nap)}</b>", showarrow=False,
+                                       yanchor="bottom", font=dict(size=12, color=szin))
+            fig.add_vline(x=pd.Timestamp(f"{ma.isoformat()} 00:00"),
+                          line=dict(color=SZ["vonal"], width=1))
+            fig.update_xaxes(tickformat="%H:%M", dtick=6 * 3600 * 1000)
+            fig.update_yaxes(title=dict(text="MW", font=dict(size=11, color=SZ["acel"])),
+                             rangemode="tozero")
+            mutat(fig)
+
+        tt = MV.terv_teny(mavir_hmke_t, (ma - timedelta(days=1)).isoformat())
+        napi_h = MV.napi_hmke(mavir_hmke_t)
+        if not tt.empty and tt["teny"].notna().any():
+            bal_h, jobb_h = st.columns([3, 2])
+            with bal_h:
+                alcim("Mennyire lehet előre tudni a háztartási napelemek termelését?",
+                      "A másnapi előrejelzés és a becsült tény, negyedóránként.")
+                tt["idopont"] = pd.to_datetime(tt["ido"])
+                fig = go.Figure()
+                fig.add_scatter(x=tt["idopont"], y=tt["terv_da"], name="Másnapi előrejelzés",
+                                mode="lines", line=dict(color=SZ["acel"], width=2, dash="dash"),
+                                hovertemplate="%{y:.0f} MW<extra>Másnapi előrejelzés</extra>")
+                fig.add_scatter(x=tt["idopont"], y=tt["teny"], name="Becsült tény", mode="lines",
+                                line=dict(color="#eda100", width=2.5),
+                                hovertemplate="%{y:.0f} MW<extra>Becsült tény</extra>")
+                abra_alap(fig, 280)
+                fig.update_layout(hovermode="x unified", margin=dict(l=0, r=6, t=34, b=0))
+                fig.update_xaxes(tickformat="%H:%M", dtick=6 * 3600 * 1000)
+                fig.update_yaxes(title=dict(text="MW", font=dict(size=11, color=SZ["acel"])),
+                                 rangemode="tozero")
+                mutat(fig)
+            with jobb_h:
+                alcim("Napi mérleg", "A becsült tény és a másnapi előrejelzés, megawattórában.")
+                sorok = []
+                for s in napi_h.tail(7).iloc[::-1].itertuples():
+                    szin = (SZ["emelkedes"] if (s.elteres_szazalek or 0) < -10
+                            else SZ["csokkenes"] if (s.elteres_szazalek or 0) > 10 else SZ["acel"])
+                    sorok.append(
+                        f'<tr><td><b>{escape(hu_datum(s.nap))}</b></td>'
+                        f'<td style="text-align:right">{hu(s.teny_mwh, 0)}</td>'
+                        f'<td style="text-align:right">{hu(s.terv_mwh, 0)}</td>'
+                        f'<td style="text-align:right;color:{szin}">'
+                        f'{hu(s.elteres_szazalek, 1) if s.elteres_szazalek is not None else "-"}%</td></tr>')
+                st.markdown(tabla_html(["Nap", "Tény MWh", "Terv MWh", "Eltérés"], sorok),
+                            unsafe_allow_html=True)
+                st.markdown(
+                    '<p class="ear-megj">Ahol a tény jóval a terv alatt marad, ott a másnapi '
+                    'piacon több áramot kellett venni, mint amire számítottak. Ez az egyik oka '
+                    'annak, hogy a napon belüli ár eltér a másnapitól.</p>', unsafe_allow_html=True)
+
+        st.divider()
+
     if termeles_ora.empty and not MASODIK_KOR:
         tolt_uzenet("A termelési adatok a háttérben töltődnek be.")
     elif termeles_ora.empty:
@@ -1306,8 +1513,12 @@ with lap_termeles:
         ])
 
         # 48 órás megoszlás forrásonként, a fogyasztás vonalával
-        alcim("Miből lett az áram az elmúlt két napban?",
-              "Negyedórás teljesítmény, MW. A rétegek összege a hazai termelés; a fogyasztásig hiányzó rész a behozatal.")
+        # Ha a rendszerirányító szakasza is látszik fölötte, a cím arra utal vissza;
+        # ha az most nem érhető el, ez az ábra áll magában.
+        alcim("Ugyanez az európai adatközlésből, hosszú előzménnyel" if mavir_latszik
+              else "Miből lett az áram az elmúlt két napban?",
+              "Az ENTSO-E adata: a háztartási napelem nincs benne, viszont hónapokra visszamenő "
+              "előzménye van. A napi összesítések és az árral való összefüggés ebből készül.")
         ket_nap = termeles_ora[termeles_ora["nap"] >= (ma - timedelta(days=1)).isoformat()].copy()
         if not ket_nap.empty:
             ket_nap["idopont"] = pd.to_datetime(ket_nap["ido"])
@@ -1332,8 +1543,14 @@ with lap_termeles:
             fig.update_yaxes(title=dict(text="MW", font=dict(size=11, color=SZ["acel"])), rangemode="tozero")
             mutat(fig)
 
+        tarolt_kiesesek = T.szoveg_tablava(mentett.get("kiesesek"), HU.KIESES_OSZLOPOK)
         try:
-            kiesesek = kiesesek_adat(ma) if MASODIK_KOR else HU.ures_kiesesek()
+            if not ELO_KELL and not tarolt_kiesesek.empty:
+                kiesesek = tarolt_kiesesek
+                kiesesek["kieso_mw"] = pd.to_numeric(kiesesek["kieso_mw"], errors="coerce")
+                kiesesek["beepitett_mw"] = pd.to_numeric(kiesesek["beepitett_mw"], errors="coerce")
+            else:
+                kiesesek = kiesesek_adat(ma) if MASODIK_KOR else HU.ures_kiesesek()
         except Exception as e:
             kiesesek = HU.ures_kiesesek()
             st.markdown(f'<p class="ear-megj">A kiesések most nem érhetők el: {escape(str(e))}</p>',
@@ -1497,7 +1714,8 @@ with lap_termeles:
                                   for o in ("megujulo_arany", "nap_arany")})
                 st.dataframe(tabla, hide_index=True, width="stretch", height=320,
                              column_config=beallitas)
-        st.markdown('<p class="ear-megj">Kiesések: HUPX Labs. Termelés: '
+        st.markdown('<p class="ear-megj">Háztartási napelem, szén-dioxid és a részletes erőművi '
+                    'bontás: MAVIR (rtdwweb). Kiesések: HUPX Labs. Termelés: '
                     'Energy-Charts (Fraunhofer ISE, CC BY 4.0), az adatok eredete '
                     'az ENTSO-E átláthatósági platform. Az értékek MW teljesítményt, a napi táblázat MWh '
                     'energiát mutat.</p>', unsafe_allow_html=True)
@@ -1545,10 +1763,14 @@ with lap_kitekinto:
                 unsafe_allow_html=True)
 
     try:
-        if not MASODIK_KOR:
+        tarolt_hirek = hirek_tarolobol(mentett.get("hirek"))
+        if not ELO_KELL and not tarolt_hirek["hirek"].empty:
+            hirgyujtes = tarolt_hirek
+        elif not MASODIK_KOR:
             raise _Kihagyva()
-        with st.spinner("Hírek lekérése..."):
-            hirgyujtes = hirek_adat()
+        else:
+            with st.spinner("Hírek lekérése..."):
+                hirgyujtes = hirek_adat()
     except _Kihagyva:
         hirgyujtes = {"hirek": pd.DataFrame(columns=HI.OSZLOPOK), "forrasok": 0, "hibak": []}
         tolt_uzenet("A hírek a háttérben töltődnek be.")
@@ -1656,7 +1878,7 @@ with lap_kitekinto:
                 st.success(uzenet)
                 st.rerun()
 
-    if MASODIK_KOR:
+    if MASODIK_KOR and hirgyujtes["forrasok"]:
         lab = [f"{hirgyujtes['forrasok']} hírcsatornából"]
         if hirgyujtes["hibak"]:
             lab.append("most nem válaszolt: "
@@ -1983,6 +2205,7 @@ with lap_elozmeny:
                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                        width="content")
     st.markdown('<p class="ear-megj">Források: HUPX Labs (másnapi árak és erőművi kiesések), '
+                'MAVIR (termelési bontás, háztartási napelem, szén-dioxid), '
                 'Energy-Charts (Fraunhofer ISE, CC BY 4.0) és CEEGEX. '
                 'A CEEGEX árai csak belső számításra használhatók, továbbadni vagy közzétenni nem szabad.<br>'
                 f'Alkalmazás: {B.VERZIO}, {B.VERZIO_NAPJA}' + (', nézegethető változat.' if NEZO else '.') + '</p>', unsafe_allow_html=True)
@@ -2003,5 +2226,5 @@ def _hatter_tolt() -> None:
     st.session_state["elso_festes_kesz"] = True
 
 
-if not MASODIK_KOR:
+if ELO_KELL and not MASODIK_KOR:
     st.fragment(run_every=0.4)(_hatter_tolt)()
