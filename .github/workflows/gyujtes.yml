@@ -1,0 +1,46 @@
+# Háttérgyűjtés: félóránként lekéri az árakat, és visszaírja a tárolóba.
+# Így az előzmény akkor is gyűlik, ha senki nem nyitja meg az alkalmazást.
+name: Adatgyűjtés
+
+on:
+  schedule:
+    # Percben megadva, egyezményes világidő (UTC) szerint. Magyarországon télen +1, nyáron +2 óra.
+    - cron: "5,35 * * * *"
+  workflow_dispatch:        # kézzel is indítható a GitHub Actions lapon
+
+permissions:
+  contents: write           # ennyi kell ahhoz, hogy a gyűjtött adatot visszaírja
+
+concurrency:
+  group: adatgyujtes        # ne fusson két gyűjtés egyszerre
+  cancel-in-progress: false
+
+jobs:
+  gyujtes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Csomagok telepítése
+        # Az openpyxl a MAVIR táblázatos letöltéséhez kell.
+        run: pip install --quiet pandas requests openpyxl
+
+      - name: Gyűjtés
+        run: python gyujto.py .
+
+      - name: Visszaírás a tárolóba
+        run: |
+          git config user.name "Energiaar-figyelo gyujto"
+          git config user.email "actions@github.com"
+          git add data
+          if git diff --staged --quiet; then
+            echo "Nem változott semmi."
+          else
+            git commit -m "Adatgyűjtés: $(date -u '+%Y-%m-%d %H:%M') UTC"
+            git push
+          fi
