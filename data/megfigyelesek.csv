@@ -900,5 +900,6 @@ idopont,tema,kulcs,ertek,szoveg
 2026-12-30 11:38,mutato,deli_sav|2026-12-30,-0.2745,A legolcsóbb négyórás sáv eltérése a napi átlagtól
 2026-12-30 11:38,mutato,gorbe_irany|2026-12-30,-0.1914,Második év ára az elsőhöz képest
 2026-12-30 11:45,gaz_da,2026-12-30,57.86,"Új CEEGEX másnapi gázár (2026-12-30): 57,86 EUR/MWh"
-2026-12-30 11:45,mutato,aram_30nap|2026-12-30,253.653,"Villamos zsinórár, 30 napos átlag"
-2026-12-30 11:45,mutato,gaz_30nap|2026-12-30,73.8403,"Gáz másnapi ár, havi átlag"
+2026-12-30 19:22,holnapi_ar,2026-12-31,90.98,"Megérkezett a 2026-12-31 napi áramár: zsinór 90,98 EUR/MWh"
+2026-12-30 19:22,mutato,aram_30nap|2026-12-30,248.3373,"Villamos zsinórár, 30 napos átlag"
+2026-12-30 19:22,mutato,gaz_30nap|2026-12-30,73.874,"Gáz másnapi ár, havi átlag"

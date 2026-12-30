@@ -1,22 +1,24 @@
 {
- "frissitve": "2026-12-30 11:45:26+0100",
- "napok": 407,
+ "frissitve": "2026-12-30 19:22:37+0100",
+ "napok": 408,
  "hibak": [
   "Villamos árak: Energy-Charts: a kiszolgáló most nem elérhető (HTTP 503)",
-  "Termelés: Energy-Charts (termelés): a kiszolgáló most nem elérhető (HTTP 503)"
+  "Termelés: Energy-Charts (termelés): a kiszolgáló most nem elérhető (HTTP 503)",
+  "MAVIR szendioxid: MAVIR: a táblázatot nem sikerült beolvasni (AttributeError)"
  ],
  "irt_fajlok": [
+  "data/villamos_15perc.csv",
+  "data/villamos_napi.csv",
   "data/gaz_masnapi.csv",
-  "data/kiesesek.csv",
+  "data/gaz_napon_belul.csv",
   "data/hirek.csv",
   "data/megfigyelesek.csv",
   "data/mavir_termeles.csv",
-  "data/mavir_szendioxid.csv",
   "data/mavir_hmke.csv"
  ],
  "arfolyam": {
-  "arfolyam": 365.35,
-  "nap": "2026-12-29",
+  "arfolyam": 363.48,
+  "nap": "2026-12-30",
   "forras": "EKB"
  },
  "verzio": "v20.2"
