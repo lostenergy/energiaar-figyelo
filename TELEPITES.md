@@ -208,6 +208,34 @@ hazai termelésként közöl; ezért szerepel az ábrán a bontás rétegként, 
 Ez a forrás is belépés és kulcs nélkül olvasható. Az adat negyedórás, és hét napnyi előzményt
 őrzünk meg belőle a tárolóban (`data/mavir_*.csv`).
 
+## A Szén-dioxid lap, és mire használható
+
+A Szén-dioxid lap „Mikor tiszta a hálózat?” szakasza megmutatja, mikor éri meg terhelést oda
+tenni: hőszivattyút, hűtést, hőtároló felfűtését, autótöltést. A számítás:
+
+```
+teljes = hazai + (behozatal / terhelés) × a behozott áram fajlagos kibocsátása
+```
+
+A hazai tag a MAVIR adata, a behozatal aránya szintén; a behozott áram kibocsátását a
+tényleges határkeresztező áramlásból súlyozzuk (Energy-Charts), a szomszédos országok éves
+fajlagos értékével (Ember, 2025).
+
+**Ez üzemeltetési jelzés, nem jelentési adat.** Épületenergetikai számításhoz és
+tanúsítványhoz a 9/2023. (V. 25.) ÉKM rendelet 455 g/kWh értéke kötelező, helyi napelemre 74
+g/kWh; ez életciklusos érték. ESG jelentéshez más jár: az SZTFH kalkulátora a JRC fogyasztás
+alapú tényezőit használja, amelyek Magyarországra jóval alacsonyabbak. A keverésük visszaüt
+egy ellenőrzésen, ezért az alkalmazás ki is írja a különbséget.
+
+Ha a határkeresztező adat nem érhető el, az alkalmazás nem talál ki számot, csak a hazai
+értéket mutatja, és jelzi, hogy a tényleges ennél magasabb.
+
+A lap alsó fele nem élő adat, hanem segédlet: egymás mellett mutatja a forgalomban lévő
+kibocsátási tényezőket (455, 315, 172, 162, 132 és 74 g/kWh), mindegyiknél azzal, hogy mit
+tartalmaz, honnan jön és mire való, valamint azt a négy kérdést, amitől függ, melyik a jó:
+életciklusos vagy közvetlen, termelés alapú vagy fogyasztás alapú, helyalapú vagy piaci
+alapú, és melyik év adata.
+
 ## Kitekintő fül
 
 Ez a fül azt mutatja meg, mi mozgatja éppen az árakat, három körben: Magyarország, Európa és a

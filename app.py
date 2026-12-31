@@ -29,6 +29,7 @@ import hataridos as H
 import hirek as HI
 import gyujto as GY
 import hupx as HU
+import kibocsatas as K
 import lehetosegek as L
 import mavir as MV
 import megfigyeles as M
@@ -347,6 +348,7 @@ TAROLT = {"napi": "data/villamos_napi.csv", "negyedora": "data/villamos_15perc.c
           "mavir_termeles": "data/mavir_termeles.csv",
           "mavir_szendioxid": "data/mavir_szendioxid.csv",
           "mavir_hmke": "data/mavir_hmke.csv",
+          "hatarkeresztezo": "data/hatarkeresztezo.csv",
           "allapot": "data/allapot.json"}
 NEGYEDORA_MEGORZES = 70  # ennyi napnyi negyedórás árat őrzünk meg részletesen
 MERET_HATAR = 900_000     # a GitHub felülete egy megabájt fölött már nem kezeli jól a fájlokat
@@ -398,7 +400,8 @@ def elokeszit(ma: date) -> None:
 
     feladatok = [("termeles", lambda: termeles_friss(ma)), ("gaz", lambda: gaz_adatok(ma)),
                  ("kapacitas", kapacitas_adat), ("kiesesek", lambda: kiesesek_adat(ma)),
-                 ("hirek", hirek_adat), ("mavir", lambda: mavir_friss(ma))]
+                 ("hirek", hirek_adat), ("mavir", lambda: mavir_friss(ma)),
+                 ("aramlas", lambda: aramlas_friss(ma))]
 
     kiesett = set()
 
@@ -480,6 +483,12 @@ def mavir_friss(ma: date) -> dict:
         # Ha egyik sem jött meg, az tényleges hiba: ne tárolódjon el üres eredményként.
         raise MV.MavirHiba(hibak[0])
     return tablak
+
+
+@st.cache_data(ttl=B.MAVIR_ELTARTHATOSAG, show_spinner=False)
+def aramlas_friss(ma: date) -> pd.DataFrame:
+    """Határkeresztező áramlás: honnan jön a behozott áram."""
+    return K.aramlas_tabla(F.leker_hatarkeresztezo(ma - timedelta(days=B.MAVIR_NAP), ma))
 
 
 @st.cache_data(ttl=B.HIREK_ELTARTHATOSAG, show_spinner=False)
@@ -598,6 +607,15 @@ def betolt(ma: date, mentett: dict, teljes: bool = True, elo_arak: bool = True) 
             ki["hibak"].append(f"MAVIR: {e}")
     ki["mavir"] = mavir_tablak
 
+    aramlas = K.szamma_aramlas(T.szoveg_tablava(mentett.get("hatarkeresztezo"),
+                                                K.ARAMLAS_OSZLOPOK))
+    if teljes and "aramlas" not in kiesett:
+        try:
+            aramlas = K.egyesit_aramlas(aramlas, aramlas_friss(ma), B.MAVIR_MEGORZES)
+        except Exception as e:
+            ki["hibak"].append(f"Határkeresztező áramlás: {e}")
+    ki["hatarkeresztezo"] = aramlas
+
     gaz, gaz_wd = None, None
     if teljes and "gaz" not in kiesett:
         try:
@@ -643,6 +661,7 @@ def ment_tarolóba(adat: dict, mentett: dict) -> list[str]:
                ("gaz", adat["gaz"]), ("gaz_wd", adat["gaz_wd"]),
                ("naplo", st.session_state.get("naplo")),
                ("termeles_napi", adat.get("termeles_napi")),
+               ("hatarkeresztezo", adat.get("hatarkeresztezo")),
                *((f"mavir_{nev}", t) for nev, t in adat.get("mavir", {}).items())]
     mentve, gondok = [], []
     for kulcs, tabla in tetelek:
@@ -679,6 +698,7 @@ def mindent_ujra() -> None:
     kiesesek_adat.clear()
     termeles_friss.clear()
     mavir_friss.clear()
+    aramlas_friss.clear()
     kapacitas_adat.clear()
     hirek_adat.clear()
     gaz_adatok.clear()
@@ -731,6 +751,10 @@ with st.spinner("Árak lekérése..."):
 villamos, napi, gaz, gaz_wd = adat["villamos"], adat["napi"], adat["gaz"], adat["gaz_wd"]
 termeles_ora, termeles_napi = adat["termeles"], adat["termeles_napi"]
 mavir_adat = adat.get("mavir", {})
+mavir_termeles_t = mavir_adat.get("termeles", MV.ures("termeles"))
+mavir_hmke_t = mavir_adat.get("hmke", MV.ures("hmke"))
+mavir_co2_t = mavir_adat.get("szendioxid", MV.ures("szendioxid"))
+aramlas_adat = adat.get("hatarkeresztezo")
 kapacitas = pd.DataFrame(columns=F.KAPACITAS_OSZLOPOK)
 if MASODIK_KOR and ELO_KELL:
     try:
@@ -914,10 +938,10 @@ if hibak:
     else:
         st.warning("Nem minden lépés sikerült:\n\n" + "\n\n".join(hibak))
 
-(lap_villamos, lap_gaz, lap_termeles, lap_kitekinto, lap_lehetoseg, lap_hataridos,
- lap_elozmeny) = st.tabs(
-    ["Villamos energia", "Földgáz", "Termelés", "Kitekintő", "Lehetőségek", "Határidős árak",
-     "Előzmények"])
+(lap_villamos, lap_gaz, lap_termeles, lap_szendioxid, lap_kitekinto, lap_lehetoseg,
+ lap_hataridos, lap_elozmeny) = st.tabs(
+    ["Villamos energia", "Földgáz", "Termelés", "Szén-dioxid", "Kitekintő", "Lehetőségek",
+     "Határidős árak", "Előzmények"])
 
 
 # ------------------------------------------------------------------ villamos
@@ -1377,9 +1401,6 @@ with lap_termeles:
     # A rendszerirányító saját adata. Ez az egyetlen forrás, amely a háztartási napelemeket
     # is megbecsüli: azok a mérőóra mögött termelnek, ezért a hálózati mérésekben nem
     # termelésként, hanem kisebb fogyasztásként jelennek meg.
-    mavir_termeles_t = mavir_adat.get("termeles", MV.ures("termeles"))
-    mavir_hmke_t = mavir_adat.get("hmke", MV.ures("hmke"))
-    mavir_co2_t = mavir_adat.get("szendioxid", MV.ures("szendioxid"))
     mavir_latszik = not mavir_termeles_t.empty
     if mavir_termeles_t.empty and not MASODIK_KOR:
         tolt_uzenet("A rendszerirányító adatai a háttérben töltődnek be.")
@@ -1398,8 +1419,6 @@ with lap_termeles:
              else "MW, ipari és háztartási"),
             ("Ebből háztartási", hu(mv.get("hmke"), 0), beepitett_arany),
             ("Ipari napelem", hu(mv.get("ipari_pv"), 0), "MW, hálózatra termelő erőművek"),
-            ("Szén-dioxid", hu(mv.get("szendioxid_g_kwh"), 0) + " g",
-             "kilowattóránként, a hazai termelésé"),
             ("Bruttó terhelés", hu(mv.get("terheles"), 0), "MW, mért rendszerterhelés"),
             ("Import-export szaldó", hu(mv.get("szaldo"), 0),
              "MW behozatal" if (mv.get("szaldo") or 0) >= 0 else "MW kivitel"),
@@ -1715,7 +1734,8 @@ with lap_termeles:
                 st.dataframe(tabla, hide_index=True, width="stretch", height=320,
                              column_config=beallitas)
         st.markdown('<p class="ear-megj">Háztartási napelem, szén-dioxid és a részletes erőművi '
-                    'bontás: MAVIR (rtdwweb). Kiesések: HUPX Labs. Termelés: '
+                    'bontás: MAVIR (rtdwweb). A szomszédos országok fajlagos kibocsátása: '
+                    'Ember, Yearly Electricity Data, 2025. Kiesések: HUPX Labs. Termelés: '
                     'Energy-Charts (Fraunhofer ISE, CC BY 4.0), az adatok eredete '
                     'az ENTSO-E átláthatósági platform. Az értékek MW teljesítményt, a napi táblázat MWh '
                     'energiát mutat.</p>', unsafe_allow_html=True)
@@ -1753,6 +1773,154 @@ def hirek_tablaja(resz: pd.DataFrame) -> str:
                      f'<td><a href="{link}" target="_blank" rel="noopener">{cim}</a><br>'
                      f'<span class="forras">{escape(str(h.forras))}</span></td></tr>')
     return f'<table class="ear-hirek">{"".join(sorok)}</table>'
+
+
+# ------------------------------------------------------------------ szén-dioxid
+
+with lap_szendioxid:
+    halo = K.halozati(mavir_co2_t, mavir_termeles_t, aramlas_adat,
+                      (ma - timedelta(days=1)).isoformat())
+    if halo.empty and not MASODIK_KOR:
+        tolt_uzenet("A szén-dioxid-adatok a háttérben töltődnek be.")
+    elif halo.empty:
+        st.info("Most nem érkezett szén-dioxid-adat. Próbáld meg újra a Frissítés gombbal.")
+    else:
+        van_becsles = halo["teljes_g"].notna().any()
+        alap_oszlop = "teljes_g" if van_becsles else "hazai_g"
+        abl = K.ablakok(halo, ma.isoformat()) or K.ablakok(
+            halo, (ma - timedelta(days=1)).isoformat())
+        utolso = halo.dropna(subset=[alap_oszlop])
+        most = utolso.iloc[-1] if not utolso.empty else None
+        alcim("Mikor tiszta a hálózat?",
+              "Üzemeltetési jelzés arra, mikor érdemes terhelést odatenni: hőszivattyú, "
+              "hűtés, hőtároló felfűtése, autótöltés. Jelentésbe nem való: oda a "
+              "jogszabályi, illetve az ESG módszertan szerinti tényező jár.")
+        kartyak([
+            ("Most", (hu(most[alap_oszlop], 0) if most is not None else "-") + " g",
+             "kilowattóránként, importtal együtt" if van_becsles
+             else "kilowattóránként, csak a hazai termelés"),
+            ("Ebből hazai", (hu(most["hazai_g"], 0) if most is not None else "-") + " g",
+             "a hazai erőművek kibocsátása"),
+            ("Behozatal aránya",
+             (hu(most["import_arany"] * 100, 0) if most is not None else "-") + "%",
+             "a fogyasztásból, most"),
+            ("Legtisztább órák", abl["legjobb"]["kezdet"] if abl else "-",
+             f"{abl['legjobb']['veg']}-ig, {hu(abl['legjobb']['atlag'], 0)} g átlag"
+             if abl else "kevés adat"),
+            ("Legpiszkosabb órák", abl["legrosszabb"]["kezdet"] if abl else "-",
+             f"{abl['legrosszabb']['veg']}-ig, {hu(abl['legrosszabb']['atlag'], 0)} g átlag"
+             if abl else "kevés adat"),
+            ("Eltérés", (hu(abl["kulonbseg"], 0) if abl else "-") + " g",
+             f"a legjobb időszak {hu(abl['arany'], 0)} százalékkal tisztább"
+             if abl else "kevés adat"),
+        ])
+
+        halo["idopont"] = pd.to_datetime(halo["ido"])
+        fig = go.Figure()
+        if van_becsles:
+            fig.add_scatter(x=halo["idopont"], y=halo["teljes_g"],
+                            name="Importtal együtt, becsült", mode="lines",
+                            line=dict(color="#B85042", width=2.5),
+                            hovertemplate="%{y:.0f} g/kWh<extra>Importtal együtt</extra>")
+        fig.add_scatter(x=halo["idopont"], y=halo["hazai_g"], name="Csak hazai termelés",
+                        mode="lines", line=dict(color=SZ["acel"], width=2, dash="dash"),
+                        hovertemplate="%{y:.0f} g/kWh<extra>Csak hazai</extra>")
+        # A jogszabályi 455 g/kWh nem kerül az ábrára: négyszerese a tényleges értékeknek,
+        # és a napon belüli változást, ami itt a lényeg, lelapítaná a semmibe.
+        abra_alap(fig, 300)
+        fig.update_layout(hovermode="x unified", margin=dict(l=0, r=6, t=52, b=0))
+        fig.update_xaxes(tickformat="%H:%M", dtick=6 * 3600 * 1000)
+        fig.update_yaxes(title=dict(text="g/kWh", font=dict(size=11, color=SZ["acel"])),
+                         rangemode="tozero")
+        mutat(fig)
+
+        if van_becsles:
+            megjegyzes = (
+                "A becslés a hazai kibocsátáshoz hozzáadja a behozott áramét, a tényleges "
+                "határkeresztező áramlás összetétele szerint. A szomszédos országok "
+                "fajlagos értéke éves átlag (Ember, 2025), ezért ez becslés, nem mérés, "
+                "és inkább alábecsül: a továbbadott áram piszkosabb, mint a továbbadó "
+                "ország saját termelése.")
+        else:
+            megjegyzes = ("A behozatal összetétele most nem érhető el, ezért csak a hazai "
+                          "termelés kibocsátása látszik. A tényleges érték ennél magasabb.")
+        jogi = (f"Összehasonlításul: épületenergetikai számításhoz és tanúsítványhoz a "
+                f"9/2023. (V. 25.) ÉKM rendelet {B.EKM_VILLAMOS_G} g/kWh értéke kötelező, "
+                "ami életciklusos, tehát a tüzelőanyag teljes láncát is tartalmazza. "
+                "ESG jelentéshez megint más jár: az SZTFH kalkulátora a JRC fogyasztás "
+                "alapú tényezőit használja. Az itt látható valós idejű érték egyikükkel "
+                "sem cserélhető fel.")
+        st.markdown(f'<p class="ear-megj">{megjegyzes} {jogi}</p>', unsafe_allow_html=True)
+
+        # A jelentéshez való tényezők. Azért állnak egymás mellett, mert a félreértések abból
+        # jönnek, hogy valaki egy számot a forrása nélkül idéz.
+        st.divider()
+        alcim("Melyik számot mire?",
+              "Ugyanarra a kérdésre több érvényes szám létezik, mert nem ugyanazt mérik. "
+              "A sorrend a legmagasabbtól a legalacsonyabbig.")
+        sorok_t = []
+        ervenyes = halo.dropna(subset=[alap_oszlop])
+        if not ervenyes.empty:
+            ertek = ervenyes[alap_oszlop].iloc[-1]
+            sorok_t.append(
+                f'<tr style="background:#F0E2C2"><td><b>{hu(ertek, 0)}</b></td>'
+                '<td>Valós idejű, közvetlen'
+                + (", a behozatallal együtt" if van_becsles else ", csak a hazai termelés")
+                + '</td><td>MAVIR, ez az alkalmazás</td>'
+                '<td>Üzemeltetési időzítés. Jelentésbe nem való.</td></tr>')
+        for ertek, tartalom, forras, hasznalat in K.TENYEZOK:
+            vastag = ' style="font-weight:600"' if ertek == B.EKM_VILLAMOS_G else ""
+            tizedes = 0 if float(ertek).is_integer() else 1
+            sorok_t.append(f'<tr><td{vastag}>{hu(ertek, tizedes)}</td>'
+                           f'<td>{escape(tartalom)}</td>'
+                           f'<td>{escape(forras)}</td><td>{escape(hasznalat)}</td></tr>')
+        st.markdown(tabla_html(["g/kWh", "Mit tartalmaz", "Forrás", "Mire való"], sorok_t),
+                    unsafe_allow_html=True)
+        st.markdown(
+            '<p class="ear-megj"><b>A kereskedői energiamix az, ami a számlátokhoz tartozik.</b> '
+            'A kereskedőknek kötelező közölniük az általuk értékesített áram fajlagos '
+            'kibocsátását, és piaci alapú Scope 2 számításhoz ez a bemenet, nem a hálózati '
+            'átlag. Egy dolog kilóg: az MVM Next száma egy év alatt 274,9-ről 550,5-re ugrott. '
+            'Fizikailag semmi ilyesmi nem történt az erőműparkban; a kereskedő maga írja, hogy '
+            '2025-re alapvető módszertani változás történt, és az adat a korábbi évekkel nem '
+            'hasonlítható össze. Ha a 2025-ös évről piaci alapú számot készítetek, ez önmagában '
+            'megduplázza, bármit tettetek közben az épületekkel. A saját kereskedőtök adatlapját '
+            'érdemes ellenőrizni, mert kereskedőnként és évenként más.</p>',
+            unsafe_allow_html=True)
+
+        bal_c, jobb_c = st.columns(2)
+        with bal_c:
+            alcim("Mitől függ, melyik a jó?",
+                  "Négy kérdés, és ettől a négy választól függ, hogy ugyanarra az országra "
+                  "70-től 455-ig bármi kijöhet.")
+            st.markdown(
+                '<p class="ear-megj"><b>Életciklusos vagy közvetlen?</b> A közvetlen az '
+                'erőműben keletkező kibocsátás. Az életciklusos ehhez hozzáadja a tüzelőanyag '
+                'kitermelését és szállítását. A kettőt soha nem szabad összeadni.<br><br>'
+                '<b>Termelés alapú vagy fogyasztás alapú?</b> Az első az ország saját erőműveit '
+                'nézi, a második azt is, amit behozunk. Ez nálunk a fogyasztás ötöde-negyede.'
+                '<br><br>'
+                '<b>Helyalapú vagy piaci alapú?</b> A helyalapú a hálózat átlagával számol, a '
+                'piaci alapú a szerződéseddel, tehát a zöldáram származási garanciáival is.'
+                '<br><br>'
+                '<b>Melyik év adata?</b> Ez a leggyakoribb csapda. A közvetlen tényező 2015-ben '
+                'még 315 g/kWh volt, 2024-ben már 132.</p>', unsafe_allow_html=True)
+        with jobb_c:
+            alcim("Mire figyelj, ha ezzel érvelsz",
+                  "A jogszabályi tényező jóval a mai tényleges összetétel fölött van.")
+            st.markdown(
+                f'<p class="ear-megj">A jogszabályi {B.EKM_VILLAMOS_G} g/kWh egy 2023-ban '
+                'rögzített érték, miközben a magyar termelés életciklusos fajlagos kibocsátása '
+                '2025-ben 162 g/kWh volt.<br><br>'
+                '<b>Amit ez mégsem jelent.</b> A hőszivattyú ettől még nyer a gázkazánnal '
+                'szemben: 3,5-ös jósági fokkal egy kilowattóra hő 130 g, a gázkazánból 313 g. '
+                'A tényleges hálózati értékkel az előnye nem két-, hanem hétszeres lenne.'
+                '<br><br>'
+                '<b>Ahol tényleg fáj.</b> A teljesen villamosított irodában. Száz kilowattóra '
+                'négyzetméterenkénti éves áramfogyasztás a jogszabályi tényezővel 45,5 kg/m²év '
+                'kibocsátás, a tényleges értékkel 16,2. Ugyanaz az épület.<br><br>'
+                '<b>És a tényező be van fagyasztva</b>, tehát egy épület papíron akkor sem lesz '
+                'jobb, ha a hálózat közben megtisztul.</p>', unsafe_allow_html=True)
 
 
 with lap_kitekinto:

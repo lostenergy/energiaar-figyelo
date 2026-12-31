@@ -28,6 +28,7 @@ import beallitas as B
 import forrasok as F
 import hirek as HI
 import hupx as HU
+import kibocsatas as K
 import mavir as MV
 import megfigyeles as M
 import szamitas as S
@@ -47,6 +48,7 @@ FAJLOK = {
     "mavir_termeles": "data/mavir_termeles.csv",
     "mavir_szendioxid": "data/mavir_szendioxid.csv",
     "mavir_hmke": "data/mavir_hmke.csv",
+    "hatarkeresztezo": "data/hatarkeresztezo.csv",
 }
 ALLAPOT_FAJL = "data/allapot.json"
 NEGYEDORA_MEGORZES = 70  # ennyi napnyi negyedórás árat őrzünk meg részletesen
@@ -170,6 +172,17 @@ def mavir(mappa: Path, ma: date, hibak: list) -> dict[str, pd.DataFrame]:
     return ki
 
 
+def hatarkeresztezo(mappa: Path, ma: date, hibak: list) -> pd.DataFrame:
+    """Honnan jön a behozott áram. Ebből számolható a hálózat valódi szén-dioxid-tartalma."""
+    tarolt = K.szamma_aramlas(_olvas(mappa, FAJLOK["hatarkeresztezo"], K.ARAMLAS_OSZLOPOK))
+    try:
+        friss = K.aramlas_tabla(F.leker_hatarkeresztezo(ma - timedelta(days=B.MAVIR_NAP), ma))
+    except Exception as e:
+        hibak.append(f"Határkeresztező áramlás: {e}")
+        friss = K.ures_aramlas()
+    return K.egyesit_aramlas(tarolt, friss, B.MAVIR_MEGORZES)
+
+
 def gaz(mappa: Path, hibak: list) -> tuple[pd.DataFrame, pd.DataFrame]:
     masnapi = _olvas(mappa, FAJLOK["gaz"], F.GAZ_MASNAPI_OSZLOPOK)
     napon_belul = _olvas(mappa, FAJLOK["gaz_wd"], F.GAZ_NAPON_BELUL_OSZLOPOK)
@@ -237,6 +250,7 @@ def fut(mappa: Path) -> dict:
     negyedora, napi = villamos(mappa, ma, hibak)
     termeles_napi = termeles(mappa, ma, hibak)
     mavir_tablak = mavir(mappa, ma, hibak)
+    aramlas_tabla = hatarkeresztezo(mappa, ma, hibak)
     gaz_masnapi, gaz_napon_belul = gaz(mappa, hibak)
     kieses_tabla = kiesesek(ma, hibak)
     hir_tabla = hirek(hibak)
@@ -246,6 +260,7 @@ def fut(mappa: Path) -> dict:
     for kulcs, tabla in (("negyedora", negyedora), ("napi", napi), ("gaz", gaz_masnapi),
                          ("gaz_wd", gaz_napon_belul), ("termeles_napi", termeles_napi),
                          ("kiesesek", kieses_tabla), ("hirek", hir_tabla), ("naplo", naplo_tabla),
+                         ("hatarkeresztezo", aramlas_tabla),
                          *((f"mavir_{nev}", t) for nev, t in mavir_tablak.items())):
         try:
             if _ir(mappa, FAJLOK[kulcs], tabla):

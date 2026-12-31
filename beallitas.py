@@ -1,7 +1,7 @@
 """Az Energiaár-figyelő beállításai. Itt érdemes módosítani, ha más csúcsidő vagy időtáv kell."""
 
-VERZIO = "v20.2"
-VERZIO_NAPJA = "2026-12-30"
+VERZIO = "v20.5"
+VERZIO_NAPJA = "2026-12-31"
 
 IDOZONA = "Europe/Budapest"
 
@@ -33,6 +33,16 @@ MAVIR_FEJLEC = {"Accept": ("application/vnd.openxmlformats-officedocument.spread
 MAVIR_NAP = 3
 MAVIR_MEGORZES = 7
 MAVIR_ELTARTHATOSAG = 15 * 60
+
+# Határkeresztező fizikai áramlás országonként, a behozott áram összetételéhez.
+# Ugyanaz a forrás, mint a termelésé.
+HATARKERESZTEZO_URL = "https://api.energy-charts.info/cbpf"
+
+# Jogszabályi szén-dioxid-tényezők, g/kWh: 9/2023. (V. 25.) ÉKM rendelet, 6. melléklet.
+# Épületenergetikai tanúsítványhoz és energetikai audithoz ezek kötelezőek, és nem
+# helyettesíthetők a valós idejű hálózati értékkel.
+EKM_VILLAMOS_G = 455
+EKM_HELYI_PV_G = 74
 
 # Csúcsidőszak: 8 órától 20 óráig (a 20 óra már nem része)
 CSUCS_KEZDET = 8

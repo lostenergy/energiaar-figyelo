@@ -426,6 +426,20 @@ def leker_termeles(kezdet: date, veg: date, szakasz_nap: int = 30) -> pd.DataFra
     return tabla[(tabla["nap"] >= kezdet.isoformat()) & (tabla["nap"] <= veg.isoformat())].reset_index(drop=True)
 
 
+def leker_hatarkeresztezo(kezdet: date, veg: date) -> dict:
+    """Határkeresztező fizikai áramlás országonként (Energy-Charts).
+
+    Ebből derül ki, honnan jön a behozott áram, és így mekkora a kibocsátása. A nyers
+    választ adjuk vissza, a feldolgozás a kibocsatas modulban van.
+    """
+    valasz = keres(B.HATARKERESZTEZO_URL,
+                   {"country": "hu", "start": kezdet.isoformat(), "end": veg.isoformat()},
+                   "Energy-Charts (határkeresztező)")
+    if valasz.status_code != 200:
+        raise ForrasHiba(f"Energy-Charts HTTP {valasz.status_code} (határkeresztező)")
+    return valasz.json()
+
+
 def feldolgoz_termeles(adat: dict) -> pd.DataFrame:
     """Az API válaszából forráscsoportonkénti teljesítmény (MW) helyi idővel."""
     idok = adat.get("unix_seconds") or []

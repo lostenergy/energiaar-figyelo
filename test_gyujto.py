@@ -40,6 +40,17 @@ def mavir_tabla(adatsor, kezdet, veg, perc=15):
     return pd.DataFrame(sorok, columns=MV.OSZLOPOK[adatsor])
 
 
+def hatarkeresztezo_valasz(kezdet, veg):
+    """Óránkénti határkeresztező áramlás próbaadatként."""
+    mikor = pd.Timestamp(kezdet).tz_localize(B.IDOZONA) if pd.Timestamp(kezdet).tz is None \
+        else pd.Timestamp(kezdet)
+    idok = [int((mikor + pd.Timedelta(hours=o)).timestamp()) for o in range(24)]
+    return {"unix_seconds": idok,
+            "countries": [{"name": "Slovakia", "data": [900] * 24},
+                          {"name": "Austria", "data": [200] * 24},
+                          {"name": "Serbia", "data": [-100] * 24}]}
+
+
 def arak(kezdet, veg, szakasz_nap=60):
     """Negyedórás árak a kért napokra, egyszerű, felismerhető értékekkel."""
     sorok, nap = [], kezdet
@@ -107,6 +118,7 @@ def forrasok(monkeypatch):
     monkeypatch.setattr(HU, "leker_kiesesek", lambda nap: HU.ures_kiesesek())
     monkeypatch.setattr(HI, "osszegyujt", lambda **k: hirek_valasz())
     monkeypatch.setattr(MV, "leker", mavir_tabla)
+    monkeypatch.setattr(F, "leker_hatarkeresztezo", hatarkeresztezo_valasz)
 
 
 def test_gyujtes_letrehozza_a_fajlokat(tmp_path, forrasok):
@@ -119,6 +131,7 @@ def test_gyujtes_letrehozza_a_fajlokat(tmp_path, forrasok):
     assert (tmp_path / "data/hirek.csv").exists()
     assert (tmp_path / "data/mavir_termeles.csv").exists()
     assert (tmp_path / "data/mavir_hmke.csv").exists()
+    assert (tmp_path / "data/hatarkeresztezo.csv").exists()
     allapot_fajl = json.loads((tmp_path / GY.ALLAPOT_FAJL).read_text(encoding="utf-8"))
     assert allapot_fajl["napok"] > 300          # az első kör a hosszú előzményt is lehozza
     assert allapot_fajl["arfolyam"]["arfolyam"] == 390.0
