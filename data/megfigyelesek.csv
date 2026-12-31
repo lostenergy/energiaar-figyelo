@@ -912,6 +912,6 @@ idopont,tema,kulcs,ertek,szoveg
 2026-12-31 13:32,holnapi_ar,2027-01-01,58.11,"Megérkezett a 2027-01-01 napi áramár: zsinór 58,11 EUR/MWh"
 2026-12-31 13:47,mutato,nap_arany|2026-12-31,5.47,A napenergia részaránya a fogyasztásból
 2026-12-31 16:34,mutato,aram_30nap|2026-12-31,248.34,"Villamos zsinórár, 30 napos átlag"
-2026-12-31 16:35,mutato,deli_sav|2026-12-31,-0.2733,A legolcsóbb négyórás sáv eltérése a napi átlagtól
-2026-12-31 16:35,mutato,gorbe_irany|2026-12-31,-0.1914,Második év ára az elsőhöz képest
 2026-12-31 16:35,mutato,gaz_30nap|2026-12-31,68.72,"Gáz másnapi ár, havi átlag"
+2026-12-31 17:15,mutato,deli_sav|2026-12-31,-0.2733,A legolcsóbb négyórás sáv eltérése a napi átlagtól
+2026-12-31 17:15,mutato,gorbe_irany|2026-12-31,-0.1914,Második év ára az elsőhöz képest
