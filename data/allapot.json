@@ -1,21 +1,23 @@
 {
- "frissitve": "2026-12-31 06:59:13+0100",
- "napok": 408,
+ "frissitve": "2026-12-31 15:16:40+0100",
+ "napok": 409,
  "hibak": [
   "Villamos árak: Energy-Charts: a kiszolgáló elkezdte, de nem fejezte be a választ",
-  "Termelés: Energy-Charts HTTP 429 (termelés)"
+  "Termelés: Energy-Charts (termelés): a kiszolgáló elkezdte, de nem fejezte be a választ",
+  "MAVIR hmke: MAVIR: a táblázatot nem sikerült beolvasni (AttributeError)",
+  "Határkeresztező áramlás: Energy-Charts (határkeresztező): a kiszolgáló elkezdte, de nem fejezte be a választ"
  ],
  "irt_fajlok": [
+  "data/gaz_masnapi.csv",
   "data/hirek.csv",
   "data/megfigyelesek.csv",
   "data/mavir_termeles.csv",
-  "data/mavir_szendioxid.csv",
-  "data/mavir_hmke.csv"
+  "data/mavir_szendioxid.csv"
  ],
  "arfolyam": {
   "arfolyam": 363.48,
   "nap": "2026-12-30",
   "forras": "EKB"
  },
- "verzio": "v20.2"
+ "verzio": "v20.6"
 }
