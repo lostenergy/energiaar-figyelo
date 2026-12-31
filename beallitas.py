@@ -1,6 +1,6 @@
 """Az Energiaár-figyelő beállításai. Itt érdemes módosítani, ha más csúcsidő vagy időtáv kell."""
 
-VERZIO = "v20.5"
+VERZIO = "v20.6"
 VERZIO_NAPJA = "2026-12-31"
 
 IDOZONA = "Europe/Budapest"
@@ -38,7 +38,7 @@ MAVIR_ELTARTHATOSAG = 15 * 60
 # Ugyanaz a forrás, mint a termelésé.
 HATARKERESZTEZO_URL = "https://api.energy-charts.info/cbpf"
 
-# Jogszabályi szén-dioxid-tényezők, g/kWh: 9/2023. (V. 25.) ÉKM rendelet, 6. melléklet.
+# Jogszabályi szén-dioxid-tényezők, g/kWh: 9/2023. (V. 25.) ÉKM rendelet, 7. melléklet.
 # Épületenergetikai tanúsítványhoz és energetikai audithoz ezek kötelezőek, és nem
 # helyettesíthetők a valós idejű hálózati értékkel.
 EKM_VILLAMOS_G = 455

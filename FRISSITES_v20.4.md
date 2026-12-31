@@ -29,12 +29,12 @@ ellenőrzésen visszaüt.
 
 | g/kWh | Mit tartalmaz | Forrás |
 |---|---|---|
-| 455 | Életciklusos, jogszabályban rögzített | 9/2023. (V. 25.) ÉKM rendelet, 6. melléklet |
+| 455 | Életciklusos, jogszabályban rögzített | 9/2023. (V. 25.) ÉKM rendelet, 7. melléklet |
 | 315 | 2015, közvetlen, termelés alapú | JRC Covenant of Mayors, 2026-os kiadás |
 | 172 | 2024, életciklusos, termelés alapú | JRC Covenant of Mayors, 2026-os kiadás |
 | 162 | 2025, életciklusos, termelés alapú | Ember, Yearly Electricity Data |
 | 132 | 2024, közvetlen, termelés alapú | JRC Covenant of Mayors, 2026-os kiadás |
-| 74 | Helyben termelt napelemes áram, életciklusos | 9/2023. (V. 25.) ÉKM rendelet, 6. melléklet |
+| 74 | Helyben termelt napelemes áram, életciklusos | 9/2023. (V. 25.) ÉKM rendelet, 7. melléklet |
 
 A 315 és a 132 egymás mellett a lényeg: a magyar hálózat közvetlen fajlagos kibocsátása tíz
 év alatt több mint felére esett. Aki régebben tanulta meg a számot, jó eséllyel egy ma már

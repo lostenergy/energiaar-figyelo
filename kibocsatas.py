@@ -294,7 +294,7 @@ TENYEZOK = [
      "MVM Next, kötelező tájékoztatás",
      "Piaci alapú Scope 2, ha tőlük vásároltok"),
     (455, "Életciklusos, jogszabályban rögzített",
-     "9/2023. (V. 25.) ÉKM rendelet, 6. melléklet",
+     "9/2023. (V. 25.) ÉKM rendelet, 7. melléklet",
      "Épületenergetikai számítás és tanúsítvány. Kötelező."),
     (315, "2015, közvetlen, termelés alapú", "JRC Covenant of Mayors, 2026-os kiadás",
      "Csak összevetésül: ennyit tisztult a hálózat tíz év alatt"),
@@ -311,13 +311,44 @@ TENYEZOK = [
      "MVM Next, kötelező tájékoztatás",
      "A 2025-ös értékkel nem összehasonlítható"),
     (74, "Helyben termelt napelemes áram, életciklusos",
-     "9/2023. (V. 25.) ÉKM rendelet, 6. melléklet",
+     "9/2023. (V. 25.) ÉKM rendelet, 7. melléklet",
      "Épületenergetikai számítás, saját napelemre"),
 ]
 TENYEZOK.sort(key=lambda sor: -sor[0])
+
+# A 9/2023. (V. 25.) ÉKM rendelet 7. mellékletének (Súlyozó tényezők) 2. pontja, teljes
+# egészében. Oszlopok: energiahordozó, f_nren (nem megújuló primerenergia), f_ren (megújuló
+# primerenergia), f_tot (teljes), f_CO2eq g/kWh. Épületenergetikai számításban ezek kötelezőek.
+EKM_TENYEZOK = [
+    ("Szén és más szilárd fosszilis", 1.1, 0.0, 1.1, 456),
+    ("Fűtőolaj és más folyékony fosszilis", 1.1, 0.0, 1.1, 308),
+    ("Földgáz és más gáznemű fosszilis", 1.1, 0.0, 1.1, 297),
+    ("Fa, pellet és más szilárd biomassza", 0.6, 0.6, 1.2, 40),
+    ("Szilárd biomassza, kedvezményes eset", 0.2, 1.0, 1.2, 40),
+    ("Folyékony biomassza", 0.5, 1.0, 1.5, 70),
+    ("Biogáz", 0.4, 1.0, 1.4, 83),
+    ("Villamos energia, hálózati", 2.3, 0.3, 2.6, 455),
+    ("Távhő", 1.38, 0.0, 1.38, 374),
+    ("Távhűtés", 1.38, 0.0, 1.38, 374),
+    ("Hulladékhő", 0.0, 0.0, 0.0, 0),
+    ("Napelem, helyben termelt", 0.0, 1.0, 1.0, 74),
+    ("Napkollektor, termikus", 0.0, 1.0, 1.0, 25),
+    ("Szél", 0.0, 1.0, 1.0, 12),
+    ("Környezeti hő (hőszivattyú)", 0.0, 1.0, 1.0, 27),
+    ("Hálózatba exportált villamos energia", 2.3, 0.3, 2.6, 455),
+]
+# A rendelet lábjegyzete a villamos energia sorához: atomerőmű önfogyasztására minden
+# tényező nulla.
+EKM_LABJEGYZET = ("Az atomerőművek saját önfogyasztására a rendelet mind a négy tényezőt "
+                  "nullának veszi.")
+# Fajlagos szén-dioxid-kibocsátás követelménye, kg/m²év. Csak új épületre vonatkozik.
+EKM_KOVETELMENY = {"referencia": 25, "uj_epulet": 20,
+                   "megjegyzes": ("Lakó- és szállás jellegű épületre. Egyéb rendeltetésnél, "
+                                  "így irodánál is, a referenciaépület módszerével kell "
+                                  "meghatározni. Jelentős felújításra nincs ilyen követelmény.")}
 
 
 def jogszabalyi() -> dict:
     """A jelentéshez kötelező tényezők, hogy a felületen is látsszon a különbség."""
     return {"ekm_villamos": B.EKM_VILLAMOS_G, "ekm_helyi_pv": B.EKM_HELYI_PV_G,
-            "forras": "9/2023. (V. 25.) ÉKM rendelet, 6. melléklet"}
+            "forras": "9/2023. (V. 25.) ÉKM rendelet, 7. melléklet"}

@@ -1888,6 +1888,41 @@ with lap_szendioxid:
             'érdemes ellenőrizni, mert kereskedőnként és évenként más.</p>',
             unsafe_allow_html=True)
 
+        # A teljes jogszabályi táblázat. Azért van itt mind, mert egy épületben nemcsak
+        # áram van, és a tényezők egymáshoz képest mondanak valamit.
+        alcim("A jogszabályi tényezők, energiahordozónként",
+              "A 9/2023. (V. 25.) ÉKM rendelet 7. mellékletének 2. pontja, teljes egészében. "
+              "Épületenergetikai számításban ezek kötelezőek.")
+        sorok_e = []
+        for nev, f_nren, f_ren, f_tot, f_co2 in K.EKM_TENYEZOK:
+            kiemelt = "villamos" in nev.lower()
+            stilus = ' style="background:#F0E2C2"' if kiemelt else ""
+            sorok_e.append(
+                f'<tr{stilus}><td style="text-align:left">{escape(nev)}</td>'
+                f'<td>{hu(f_nren, 2 if f_nren % 1 else 1)}</td>'
+                f'<td>{hu(f_ren, 1)}</td>'
+                f'<td>{hu(f_tot, 2 if f_tot % 1 else 1)}</td>'
+                f'<td style="font-size:1.15em;font-weight:700">{hu(f_co2, 0)}</td></tr>')
+        st.markdown(
+            tabla_html(["Energiahordozó", "f_nren", "f_ren", "f_tot", "CO₂ g/kWh"], sorok_e),
+            unsafe_allow_html=True)
+
+        bal_k, jobb_k = st.columns([3, 2])
+        with bal_k:
+            st.markdown(
+                '<p class="ear-megj">Az <b>f_nren</b> a nem megújuló primerenergia-tényező, '
+                'ebből lesz az összesített energetikai jellemző; az <b>f_ren</b> a megújuló '
+                'rész, az <b>f_tot</b> a kettő összege. A <b>CO₂</b> oszlop a fajlagos '
+                'szén-dioxid-kibocsátás, életciklusos alapon. '
+                + escape(K.EKM_LABJEGYZET) + '</p>', unsafe_allow_html=True)
+        with jobb_k:
+            st.markdown(
+                '<p class="ear-megj"><b>A követelmény.</b> Új épületre a fajlagos '
+                f'szén-dioxid-kibocsátás legfeljebb <b>{K.EKM_KOVETELMENY["uj_epulet"]} '
+                'kg/m²év</b> lehet, ami a referenciaépület '
+                f'{K.EKM_KOVETELMENY["referencia"]} kg/m²év értékének nyolcvan százaléka. '
+                + escape(K.EKM_KOVETELMENY["megjegyzes"]) + '</p>', unsafe_allow_html=True)
+
         bal_c, jobb_c = st.columns(2)
         with bal_c:
             alcim("Mitől függ, melyik a jó?",

@@ -1,4 +1,4 @@
-# Magyar energiaárak (v20.5, 2026-12-31)
+# Magyar energiaárak (v20.6, 2026-12-31)
 
 Webes árpult a magyar másnapi villamos energia (15 perces, a HUPX tőzsdéről) és a CEEGEX földgáz árairól, a hazai villamosenergia-termelés forrásonkénti bontásával (a MAVIR adataiból a háztartási napelemekkel és a szén-dioxid-kibocsátással együtt), önálló szén-dioxid-lappal, és az árakra ható hírek kitekintőjével.
 Az azonnali árakat megnyitáskor és a Frissítés gombra kéri le a forrásokból; adatbázis és háttérfolyamat nincs.
