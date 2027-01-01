@@ -1,5 +1,5 @@
 {
- "frissitve": "2027-01-01 19:05:03+0100",
+ "frissitve": "2027-01-02 00:30:18+0100",
  "napok": 410,
  "hibak": [
   "Villamos árak: Energy-Charts: a kiszolgáló elkezdte, de nem fejezte be a választ",
@@ -9,9 +9,6 @@
  ],
  "irt_fajlok": [
   "data/villamos_15perc.csv",
-  "data/villamos_napi.csv",
-  "data/gaz_masnapi.csv",
-  "data/gaz_napon_belul.csv",
   "data/hirek.csv",
   "data/megfigyelesek.csv",
   "data/mavir_termeles.csv",
