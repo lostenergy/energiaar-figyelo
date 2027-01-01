@@ -915,6 +915,8 @@ idopont,tema,kulcs,ertek,szoveg
 2026-12-31 17:20,mutato,gorbe_irany|2026-12-31,-0.1914,Második év ára az elsőhöz képest
 2026-12-31 22:00,mutato,aram_30nap|2026-12-31,239.64,"Villamos zsinórár, 30 napos átlag"
 2026-12-31 22:00,mutato,gaz_30nap|2026-12-31,73.0627,"Gáz másnapi ár, havi átlag"
-2027-01-01 02:51,mutato,aram_30nap|2027-01-01,239.64,"Villamos zsinórár, 30 napos átlag"
 2027-01-01 02:51,mutato,nap_arany|2027-01-01,5.47,A napenergia részaránya a fogyasztásból
-2027-01-01 10:37,mutato,gaz_30nap|2027-01-01,73.0627,"Gáz másnapi ár, havi átlag"
+2027-01-01 19:05,holnapi_ar,2027-01-02,116.24,"Megérkezett a 2027-01-02 napi áramár: zsinór 116,24 EUR/MWh"
+2027-01-01 19:05,gaz_da,2027-01-01,58.16,"Új CEEGEX másnapi gázár (2027-01-01): 58,16 EUR/MWh"
+2027-01-01 19:05,mutato,aram_30nap|2027-01-01,224.854,"Villamos zsinórár, 30 napos átlag"
+2027-01-01 19:05,mutato,gaz_30nap|2027-01-01,72.3357,"Gáz másnapi ár, havi átlag"
